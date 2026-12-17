@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidUserGoalProfile(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.phaseOneTargetCents is int &&
+             data.phaseOneTargetCents >= 10000 &&
+             data.phaseOneTargetCents <= 1000000000 &&
+             data.phaseTwoTargetCents is int &&
+             data.phaseTwoTargetCents >= 0 &&
+             data.phaseTwoTargetCents <= 1000000000 &&
+             data.targetYear is int &&
+             data.targetYear >= 2026 &&
+             data.targetYear <= 2050 &&
+             data.monthlyGoalCents is int &&
+             data.monthlyGoalCents >= 100 &&
+             data.monthlyGoalCents <= 100000000 &&
+             data.dailyReminderEnabled is bool &&
+             data.reminderHour is int &&
+             data.reminderHour >= 0 &&
+             data.reminderHour <= 23 &&
+             data.reminderMinute is int &&
+             data.reminderMinute >= 0 &&
+             data.reminderMinute <= 59 &&
+             data.investorProfile is string &&
+             data.investorProfile in ['CONSERVADOR', 'MODERADO', 'ARROJADO'] &&
+             (!('investorName' in data) || (data.investorName is string && data.investorName.size() <= 60)) &&
+             (!('defaultCategory' in data) || (data.defaultCategory is string && data.defaultCategory in ['TESOURO_SELIC', 'CDB_RENDA_FIXA', 'LCI_LCA', 'FIIS', 'ACOES', 'CRIPTO', 'CAIXINHA', 'OUTROS'])) &&
+             (!('enabledCategories' in data) || (data.enabledCategories is list && data.enabledCategories.size() >= 1 && data.enabledCategories.size() <= 12 && data.enabledCategories[0] is string)) &&
+             (!('customAssetTypes' in data) || (data.customAssetTypes is list && data.customAssetTypes.size() <= 20 && (data.customAssetTypes.size() == 0 || (data.customAssetTypes[0] is string && data.customAssetTypes[0].size() <= 40)))) &&
+             (!('hideBalances' in data) || data.hideBalances is bool) &&
+             (!('depositChallengeMax' in data) || (data.depositChallengeMax is int && data.depositChallengeMax >= 50 && data.depositChallengeMax <= 200)) &&
+             (!('completedDeposits' in data) || (data.completedDeposits is list && data.completedDeposits.size() <= 200 && (data.completedDeposits.size() == 0 || data.completedDeposits[0] is int))) &&
+             (!('monthlyPlanStartKey' in data) || (data.monthlyPlanStartKey is string && data.monthlyPlanStartKey.size() == 7 && data.monthlyPlanStartKey.matches('^[0-9]{4}-[0-9]{2}$'))) &&
+             (!('skippedMonths' in data) || (data.skippedMonths is list && data.skippedMonths.size() <= 24 && (data.skippedMonths.size() == 0 || (data.skippedMonths[0] is string && data.skippedMonths[0].size() == 7))));
+    }
+
+    function isValidContribution(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.amountCents is int &&
+             data.amountCents > 0 &&
+             data.amountCents <= 1000000000 &&
+             data.category is string &&
+             data.category in ['TESOURO_SELIC', 'CDB_RENDA_FIXA', 'LCI_LCA', 'FIIS', 'ACOES', 'CRIPTO', 'CAIXINHA', 'OUTROS'] &&
+             data.phase is string &&
+             data.phase in ['BASE_5K', 'META_2027'] &&
+             data.note is string &&
+             data.note.size() <= 120 &&
+             data.investedDateMillis is int &&
+             data.investedDateMillis > 0 &&
+             data.monthKey is string &&
+             data.monthKey.size() == 7 &&
+             data.monthKey.matches('^[0-9]{4}-[0-9]{2}$');
+    }
+
+    function isValidTip(data) {
+      return data.userId is string &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 120 &&
+             data.summary is string &&
+             data.summary.size() >= 1 &&
+             data.summary.size() <= 800 &&
+             data.actionStep is string &&
+             data.actionStep.size() >= 1 &&
+             data.actionStep.size() <= 400 &&
+             data.focusTopic is string &&
+             data.focusTopic.size() >= 1 &&
+             data.focusTopic.size() <= 80 &&
+             data.estimatedImpact is string &&
+             data.estimatedImpact.size() >= 1 &&
+             data.estimatedImpact.size() <= 120 &&
+             data.bookmarked is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll([
+                         'userId', 'phaseOneTargetCents', 'phaseTwoTargetCents',
+                         'targetYear', 'monthlyGoalCents', 'dailyReminderEnabled',
+                         'reminderHour', 'reminderMinute', 'investorProfile',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'investorName', 'phaseOneTargetCents', 'phaseTwoTargetCents',
+                         'targetYear', 'monthlyGoalCents', 'dailyReminderEnabled',
+                         'reminderHour', 'reminderMinute', 'investorProfile',
+                         'defaultCategory', 'enabledCategories', 'customAssetTypes',
+                         'hideBalances', 'depositChallengeMax', 'completedDeposits',
+                         'monthlyPlanStartKey', 'skippedMonths',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       isValidUserGoalProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       isValidUserGoalProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'investorName', 'phaseOneTargetCents', 'phaseTwoTargetCents',
+                         'targetYear', 'monthlyGoalCents', 'dailyReminderEnabled',
+                         'reminderHour', 'reminderMinute', 'investorProfile',
+                         'defaultCategory', 'enabledCategories', 'customAssetTypes',
+                         'hideBalances', 'depositChallengeMax', 'completedDeposits',
+                         'monthlyPlanStartKey', 'skippedMonths',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /contributions/{contributionId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(contributionId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(contributionId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'amountCents', 'category', 'phase',
+                           'note', 'investedDateMillis', 'monthKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'amountCents', 'category', 'phase',
+                           'note', 'investedDateMillis', 'monthKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidContribution(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(contributionId) &&
+                         isValidContribution(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'amountCents', 'category', 'phase', 'note',
+                           'investedDateMillis', 'monthKey', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(contributionId);
+      }
+
+      match /tips/{tipId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(tipId);
+        allow list: if isOwner(userId) && isValidId(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(tipId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'summary', 'actionStep',
+                           'focusTopic', 'estimatedImpact', 'bookmarked',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'summary', 'actionStep',
+                           'focusTopic', 'estimatedImpact', 'bookmarked',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp &&
+                         incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         isValidTip(incoming());
+
+        allow update: if isOwner(userId) &&
+                         isValidId(userId) &&
+                         isValidId(tipId) &&
+                         isValidTip(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp &&
+                         incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bookmarked', 'updatedAt'
+                         ]);
+
+        allow delete: if isOwner(userId) && isValidId(userId) && isValidId(tipId);
+      }
+    }
+  }
+}

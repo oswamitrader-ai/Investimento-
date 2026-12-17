@@ -1,0 +1,6 @@
+{
+  "name": "Meta 10K",
+  "description": "App de metas de investimento para atingir os primeiros R$ 5 mil e mais R$ 5 mil em 2027, com gráficos de progresso, dicas financeiras personalizadas com IA, notificações diárias, modo offline e sincronização em nuvem.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,21 @@
+<resources>
+    <string name="app_name">Meta 10K</string>
+    <string name="tagline_subtitle">Metas visuais e constância</string>
+    <string name="auth_title">Construa seu patrimônio com constância</string>
+    <string name="auth_subtitle">Metas visuais, gráficos de evolução, dicas financeiras com IA e lembretes diários em um só lugar.</string>
+    <string name="enter_app">Começar agora</string>
+    <string name="sign_in_google">Entrar com Google</string>
+    <string name="sign_in_loading">Conectando...</string>
+    <string name="offline_badge">Offline • salvo localmente</string>
+    <string name="syncing_badge">Sincronizando...</string>
+    <string name="synced_badge">Nuvem sincronizada</string>
+    <string name="nav_overview">Painel</string>
+    <string name="nav_charts">Gráficos</string>
+    <string name="nav_tips">Mentor IA</string>
+    <string name="nav_goals">Metas</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="add_contribution">Novo Aporte</string>
+    <string name="notification_channel_name">Lembretes Diários de Aporte</string>
+    <string name="notification_channel_desc">Notificações diárias motivacionais para manter sua constância rumo aos R$ 10 mil.</string>
+    <string name="sign_out">Sair da conta</string>
+</resources>

@@ -1,0 +1,236 @@
+{
+  "entities": {
+    "UserGoalProfile": {
+      "title": "UserGoalProfile",
+      "description": "Configuração das metas de investimento do usuário e preferências de notificação diária.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID autenticado do usuário proprietário."
+        },
+        "investorName": {
+          "type": "string",
+          "description": "Nome personalizado do investidor."
+        },
+        "phaseOneTargetCents": {
+          "type": "integer",
+          "description": "Meta da Fase 1 em centavos (padrão 500000 = R$ 5.000,00)."
+        },
+        "phaseTwoTargetCents": {
+          "type": "integer",
+          "description": "Meta adicional da Fase 2 (2027) em centavos (padrão 500000 = +R$ 5.000,00)."
+        },
+        "targetYear": {
+          "type": "integer",
+          "description": "Ano alvo da segunda fase (padrão 2027)."
+        },
+        "monthlyGoalCents": {
+          "type": "integer",
+          "description": "Meta de aporte mensal em centavos."
+        },
+        "dailyReminderEnabled": {
+          "type": "boolean",
+          "description": "Indica se as notificações diárias de incentivo estão ativas."
+        },
+        "reminderHour": {
+          "type": "integer",
+          "description": "Hora do lembrete diário (0-23)."
+        },
+        "reminderMinute": {
+          "type": "integer",
+          "description": "Minuto do lembrete diário (0-59)."
+        },
+        "investorProfile": {
+          "type": "string",
+          "enum": ["CONSERVADOR", "MODERADO", "ARROJADO"],
+          "description": "Perfil do investidor para personalizar dicas com IA."
+        },
+        "defaultCategory": {
+          "type": "string",
+          "enum": ["TESOURO_SELIC", "CDB_RENDA_FIXA", "LCI_LCA", "FIIS", "ACOES", "CRIPTO", "CAIXINHA", "OUTROS"],
+          "description": "Categoria padrão para aportes rápidos e calendário."
+        },
+        "enabledCategories": {
+          "type": "array",
+          "description": "Lista de categorias de investimento habilitadas pelo usuário."
+        },
+        "customAssetTypes": {
+          "type": "array",
+          "description": "Ativos ou rótulos personalizados definidos pelo investidor."
+        },
+        "hideBalances": {
+          "type": "boolean",
+          "description": "Modo privacidade para ocultar valores monetários nas telas."
+        },
+        "depositChallengeMax": {
+          "type": "integer",
+          "description": "Número máximo do calendário progressivo de depósitos (padrão 141)."
+        },
+        "completedDeposits": {
+          "type": "array",
+          "description": "Lista de depósitos (1 a 141) já concluídos no calendário progressivo."
+        },
+        "monthlyPlanStartKey": {
+          "type": "string",
+          "description": "Mês inicial (YYYY-MM) do calendário mensal flexível."
+        },
+        "skippedMonths": {
+          "type": "array",
+          "description": "Lista de meses (YYYY-MM) marcados como sem aporte no calendário mensal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação definida via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização definida via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "phaseOneTargetCents",
+        "phaseTwoTargetCents",
+        "targetYear",
+        "monthlyGoalCents",
+        "dailyReminderEnabled",
+        "reminderHour",
+        "reminderMinute",
+        "investorProfile",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Contribution": {
+      "title": "Contribution",
+      "description": "Registro individual de aporte financeiro feito pelo usuário.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID autenticado do usuário proprietário."
+        },
+        "amountCents": {
+          "type": "integer",
+          "description": "Valor do aporte em centavos."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TESOURO_SELIC", "CDB_RENDA_FIXA", "LCI_LCA", "FIIS", "ACOES", "CRIPTO", "CAIXINHA", "OUTROS"],
+          "description": "Categoria de ativo do aporte."
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["BASE_5K", "META_2027"],
+          "description": "Fase da jornada (primeiros 5 mil ou +5 mil em 2027)."
+        },
+        "note": {
+          "type": "string",
+          "description": "Descrição curta ou observação opcional do aporte."
+        },
+        "investedDateMillis": {
+          "type": "integer",
+          "description": "Timestamp em milissegundos da data do aporte."
+        },
+        "monthKey": {
+          "type": "string",
+          "description": "Chave mensal no formato YYYY-MM."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação definida via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização definida via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "amountCents",
+        "category",
+        "phase",
+        "note",
+        "investedDateMillis",
+        "monthKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FinancialTipRecord": {
+      "title": "FinancialTipRecord",
+      "description": "Dica financeira personalizada gerada pela IA e salva para acesso offline e em nuvem.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID autenticado do usuário proprietário."
+        },
+        "title": {
+          "type": "string",
+          "description": "Título curto da dica financeira."
+        },
+        "summary": {
+          "type": "string",
+          "description": "Explicação prática e personalizada."
+        },
+        "actionStep": {
+          "type": "string",
+          "description": "Próximo passo acionável sugerido."
+        },
+        "focusTopic": {
+          "type": "string",
+          "description": "Tema da dica."
+        },
+        "estimatedImpact": {
+          "type": "string",
+          "description": "Impacto estimado na meta."
+        },
+        "bookmarked": {
+          "type": "boolean",
+          "description": "Se a dica foi favoritada pelo usuário."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de criação definida via FieldValue.serverTimestamp()."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Data de atualização definida via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "summary",
+        "actionStep",
+        "focusTopic",
+        "estimatedImpact",
+        "bookmarked",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserGoalProfile" },
+      "description": "Perfil de metas de investimento e configuração de lembretes do usuário."
+    },
+    "/users/{userId}/contributions/{contributionId}": {
+      "schema": { "$ref": "#/entities/Contribution" },
+      "description": "Histórico de aportes financeiros vinculados ao usuário."
+    },
+    "/users/{userId}/tips/{tipId}": {
+      "schema": { "$ref": "#/entities/FinancialTipRecord" },
+      "description": "Dicas financeiras personalizadas salvas pelo usuário."
+    }
+  }
+}
