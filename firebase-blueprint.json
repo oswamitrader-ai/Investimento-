@@ -19,7 +19,11 @@
         },
         "phaseTwoTargetCents": {
           "type": "integer",
-          "description": "Meta adicional da Fase 2 (2027) em centavos (padrão 500000 = +R$ 5.000,00)."
+          "description": "Soma das demais fases em centavos para compatibilidade."
+        },
+        "goalPhases": {
+          "type": "array",
+          "description": "Lista dinâmica de fases visuais da meta (id, title, targetCents)."
         },
         "targetYear": {
           "type": "integer",

@@ -467,7 +467,7 @@ private fun ContributionRowCard(
                         }
                     ) {
                         Text(
-                            text = if (phase == GoalPhase.META_2027) "2027" else "5K",
+                            text = if (phase == GoalPhase.META_2027) "F2+" else "F1",
                             style = MaterialTheme.typography.labelSmall,
                             color = if (phase == GoalPhase.META_2027) GoldBright else EmeraldBright,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)

@@ -27,6 +27,25 @@ data class GeneratedFinancialAdvice(
     val focusTopic: String
 )
 
+data class AiAgentReport(
+    val headline: String,
+    val verdict: String,
+    val bestScenarioName: String,
+    val bestScenarioReason: String,
+    val hiddenOpportunity: String,
+    val weeklyMission: String,
+    val riskAlert: String,
+    val estimatedBoost: String,
+    val tacticalTips: List<String>
+)
+
+data class MentorChatMessage(
+    val id: String = java.util.UUID.randomUUID().toString(),
+    val isUser: Boolean,
+    val text: String,
+    val timestampMillis: Long = System.currentTimeMillis()
+)
+
 class FinancialAiRepository {
     private val adviceSchema = Schema.obj(
         properties = mapOf(
@@ -37,10 +56,34 @@ class FinancialAiRepository {
         )
     )
 
-    private fun buildConfig(level: ThinkingLevel) = generationConfig {
+    private val reportSchema = Schema.obj(
+        properties = mapOf(
+            "headline" to Schema.string(description = "Manchete estratégica curta e impactante em português (até 75 caracteres)"),
+            "verdict" to Schema.string(description = "Diagnóstico direto sobre os cenários simulados (2 a 3 frases)"),
+            "bestScenarioName" to Schema.string(description = "Nome exato do melhor cenário recomendado"),
+            "bestScenarioReason" to Schema.string(description = "Por que este cenário é o equilíbrio ideal (1 a 2 frases)"),
+            "hiddenOpportunity" to Schema.string(description = "Alavanca pouco óbvia para antecipar a data (ex: 13º, aporte diário, juros compostos)"),
+            "weeklyMission" to Schema.string(description = "Uma missão prática para os próximos 7 dias"),
+            "riskAlert" to Schema.string(description = "Ponto de atenção ou risco que pode atrasar a data projetada"),
+            "estimatedBoost" to Schema.string(description = "Ex: 'Antecipa em 4 meses' ou '+R$ 1.250 em juros'"),
+            "tacticalTips" to Schema.array(
+                items = Schema.string(),
+                description = "Lista com exatamente 3 ações táticas curtas e acionáveis"
+            )
+        )
+    )
+
+    private fun buildConfig(level: ThinkingLevel, schema: Schema = adviceSchema, maxTokens: Int = 4096) = generationConfig {
         responseMimeType = "application/json"
-        responseSchema = adviceSchema
-        maxOutputTokens = 4096
+        responseSchema = schema
+        maxOutputTokens = maxTokens
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
+    private fun buildChatConfig(level: ThinkingLevel) = generationConfig {
+        maxOutputTokens = 2048
         thinkingConfig = thinkingConfig {
             thinkingLevel = level
         }
@@ -48,10 +91,10 @@ class FinancialAiRepository {
 
     private val systemPrompt = content {
         text(
-            "Você é um mentor financeiro brasileiro didático, encorajador e realista. " +
-                "Seu papel é ajudar o usuário a atingir primeiro R$ 5.000 investidos e depois mais R$ 5.000 ao longo de 2027 (totalizando R$ 10.000). " +
+            "Você é o Agente Mentor Financeiro do aplicativo Meta 10K — um estrategista brasileiro didático, criativo, encorajador e realista. " +
+                "Seu papel é ajudar o investidor a atingir suas metas financeiras (ex: primeiros R$ 5.000 e depois R$ 10.000) com base em dados reais e simulações matemáticas. " +
                 "Nunca dê promessas irreais de retorno garantido ou recomendação de compra de ativo específico de alto risco. " +
-                "Foque em constância, reserva de emergência, Tesouro Selic, CDBs de liquidez diária, diversificação gradual e hábitos práticos em reais (R$). " +
+                "Foque em constância, juros compostos, reserva de emergência, diversificação gradual, 13º salário e hábitos práticos em reais (R$). " +
                 "Responda sempre em português do Brasil."
         )
     }
@@ -59,7 +102,7 @@ class FinancialAiRepository {
     private val primaryModel: GenerativeModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-4-hydrogen",
-            generationConfig = buildConfig(ThinkingLevel.LOW),
+            generationConfig = buildConfig(ThinkingLevel.LOW, adviceSchema, 4096),
             systemInstruction = systemPrompt
         )
     }
@@ -67,7 +110,39 @@ class FinancialAiRepository {
     private val fallbackModel: GenerativeModel by lazy {
         Firebase.ai.generativeModel(
             modelName = "gemini-3.5-flash-lite",
-            generationConfig = buildConfig(ThinkingLevel.MINIMAL),
+            generationConfig = buildConfig(ThinkingLevel.MINIMAL, adviceSchema, 4096),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val primaryReportModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = buildConfig(ThinkingLevel.LOW, reportSchema, 6144),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val fallbackReportModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = buildConfig(ThinkingLevel.MINIMAL, reportSchema, 6144),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val primaryChatModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-4-hydrogen",
+            generationConfig = buildChatConfig(ThinkingLevel.LOW),
+            systemInstruction = systemPrompt
+        )
+    }
+
+    private val fallbackChatModel: GenerativeModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = "gemini-3.5-flash-lite",
+            generationConfig = buildChatConfig(ThinkingLevel.MINIMAL),
             systemInstruction = systemPrompt
         )
     }
@@ -85,9 +160,13 @@ class FinancialAiRepository {
         return false
     }
 
-    private suspend fun <T> runWithFallback(block: suspend (GenerativeModel) -> T): T {
+    private suspend fun <T> runWithFallback(
+        primary: GenerativeModel = primaryModel,
+        fallback: GenerativeModel = fallbackModel,
+        block: suspend (GenerativeModel) -> T
+    ): T {
         try {
-            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primaryModel) }
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary) }
         } catch (e: TimeoutCancellationException) {
             currentCoroutineContext().ensureActive()
             Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back", e)
@@ -97,7 +176,7 @@ class FinancialAiRepository {
             if (!isTransientAiFailure(e)) throw e
             Log.w(TAG, "Primary model hit transient error; falling back", e)
         }
-        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallbackModel) }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback) }
     }
 
     suspend fun generatePersonalizedTip(
@@ -145,7 +224,7 @@ class FinancialAiRepository {
             appendLine("Gere UMA dica financeira altamente personalizada, motivadora e acionável para este momento exato.")
         }
 
-        val jsonString = runWithFallback { model ->
+        val jsonString = runWithFallback(primaryModel, fallbackModel) { model ->
             val buffer = StringBuilder()
             model.generateContentStream(prompt).collect { chunk ->
                 val delta = chunk.text
@@ -170,6 +249,104 @@ class FinancialAiRepository {
             estimatedImpact = json.optString("estimatedImpact", "Acelera sua meta 2027").take(120),
             focusTopic = focusTopic
         )
+    }
+
+    suspend fun analyzeSimulationsWithAi(
+        investorName: String,
+        investorProfile: InvestorProfile,
+        enabledCategories: List<AssetCategory>,
+        simulationContextSummary: String
+    ): AiAgentReport {
+        val prompt = buildString {
+            appendLine("Analise as simulações futuras reais deste investidor e entregue um relatório estratégico do Agente Mentor IA.")
+            if (investorName.isNotBlank()) {
+                appendLine("Nome do investidor: ${investorName.trim()}")
+            }
+            appendLine("Perfil de risco: ${investorProfile.displayName} (${investorProfile.description})")
+            appendLine("Ativos preferidos: ${enabledCategories.joinToString(", ") { it.displayName }}")
+            appendLine()
+            appendLine("DADOS REAIS DO SIMULADOR:")
+            appendLine(simulationContextSummary)
+            appendLine()
+            appendLine("Entregue insights concretos citando datas projetadas e valores em R$, com criatividade e foco prático.")
+        }
+
+        val jsonString = runWithFallback(primaryReportModel, fallbackReportModel) { model ->
+            val buffer = StringBuilder()
+            model.generateContentStream(prompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                }
+            }
+            buffer.toString()
+        }
+
+        if (jsonString.isBlank()) {
+            throw IllegalStateException("O agente IA retornou uma análise vazia. Tente novamente.")
+        }
+
+        val json = JSONObject(jsonString)
+        val tipsArr = json.optJSONArray("tacticalTips")
+        val tips = if (tipsArr != null) {
+            (0 until tipsArr.length()).mapNotNull { idx ->
+                tipsArr.optString(idx).trim().takeIf { it.isNotEmpty() }
+            }.take(3)
+        } else {
+            emptyList()
+        }
+
+        return AiAgentReport(
+            headline = json.optString("headline", "Estratégia para acelerar sua meta").take(120),
+            verdict = json.optString("verdict", "").ifBlank {
+                throw IllegalStateException("Relatório incompleto do agente.")
+            }.take(800),
+            bestScenarioName = json.optString("bestScenarioName", "Seu Plano").take(80),
+            bestScenarioReason = json.optString("bestScenarioReason", "").take(400),
+            hiddenOpportunity = json.optString("hiddenOpportunity", "").take(400),
+            weeklyMission = json.optString("weeklyMission", "").take(300),
+            riskAlert = json.optString("riskAlert", "").take(300),
+            estimatedBoost = json.optString("estimatedBoost", "").take(100),
+            tacticalTips = tips.ifEmpty { listOf("Automatize seu aporte mensal no início do mês.") }
+        )
+    }
+
+    suspend fun chatWithMentorAgent(
+        history: List<MentorChatMessage>,
+        userMessage: String,
+        simulationContextSummary: String,
+        onPartialReply: (String) -> Unit
+    ): String {
+        val sdkHistory = history.takeLast(10).map { msg ->
+            content(role = if (msg.isUser) "user" else "model") {
+                text(msg.text)
+            }
+        }
+        val enrichedPrompt = buildString {
+            appendLine("[Contexto atual do investidor e simulador — use se relevante, sem repetir tudo literalmente]")
+            appendLine(simulationContextSummary)
+            appendLine()
+            appendLine("Pergunta do investidor: $userMessage")
+            appendLine("(Responda de forma direta, humana, prática e concisa em português, usando números e datas reais do contexto acima.)")
+        }
+
+        val reply = runWithFallback(primaryChatModel, fallbackChatModel) { model ->
+            val chat = model.startChat(history = sdkHistory)
+            val buffer = StringBuilder()
+            chat.sendMessageStream(enrichedPrompt).collect { chunk ->
+                val delta = chunk.text
+                if (!delta.isNullOrEmpty()) {
+                    buffer.append(delta)
+                    onPartialReply(buffer.toString())
+                }
+            }
+            buffer.toString()
+        }
+
+        if (reply.isBlank()) {
+            throw IllegalStateException("O agente não retornou resposta. Tente novamente.")
+        }
+        return reply
     }
 
     private companion object {

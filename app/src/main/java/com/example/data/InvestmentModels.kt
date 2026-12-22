@@ -30,14 +30,22 @@ enum class AssetCategory(
 }
 
 enum class GoalPhase(val label: String, val badgeText: String) {
-    BASE_5K("Primeiros R$ 5 mil", "Fase 1 • Base 5K"),
-    META_2027("+ R$ 5 mil em 2027", "Fase 2 • Meta 2027");
+    BASE_5K("Primeiros investimentos", "Fase 1"),
+    META_2027("Expansão patrimonial", "Fase 2+");
 
     companion object {
         fun fromRaw(raw: String): GoalPhase =
             entries.firstOrNull { it.name == raw } ?: BASE_5K
     }
 }
+
+@Keep
+@IgnoreExtraProperties
+data class GoalPhaseConfig(
+    val id: String = "",
+    val title: String = "",
+    val targetCents: Long = 0L
+)
 
 enum class InvestorProfile(val displayName: String, val description: String) {
     CONSERVADOR("Conservador", "Foco em liquidez, Tesouro Selic e CDBs com proteção"),
@@ -58,6 +66,7 @@ data class UserGoalProfile(
     val investorName: String = "",
     val phaseOneTargetCents: Long = 500_000L,
     val phaseTwoTargetCents: Long = 500_000L,
+    val goalPhases: List<GoalPhaseConfig> = emptyList(),
     val targetYear: Long = 2027L,
     val monthlyGoalCents: Long = 45_000L,
     val dailyReminderEnabled: Boolean = true,
@@ -76,6 +85,36 @@ data class UserGoalProfile(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     fun safeInvestorProfile(): InvestorProfile = InvestorProfile.fromRaw(investorProfile)
+    fun safeGoalPhases(): List<GoalPhaseConfig> {
+        val cleaned = goalPhases
+            .filter { it.targetCents >= 10_000L }
+            .mapIndexed { idx, p ->
+                GoalPhaseConfig(
+                    id = p.id.ifBlank { "phase_${idx + 1}" },
+                    title = p.title.trim().ifBlank { "Fase ${idx + 1}" }.take(50),
+                    targetCents = p.targetCents
+                )
+            }
+        if (cleaned.isNotEmpty()) return cleaned
+        return buildList {
+            add(
+                GoalPhaseConfig(
+                    id = "phase_1",
+                    title = "Primeiros investimentos",
+                    targetCents = phaseOneTargetCents.coerceAtLeast(10_000L)
+                )
+            )
+            if (phaseTwoTargetCents > 0L) {
+                add(
+                    GoalPhaseConfig(
+                        id = "phase_2",
+                        title = "Segunda etapa",
+                        targetCents = phaseTwoTargetCents
+                    )
+                )
+            }
+        }
+    }
     fun safeEnabledCategories(): List<AssetCategory> {
         val mapped = enabledCategories
             .mapNotNull { raw -> AssetCategory.entries.firstOrNull { it.name == raw } }
@@ -87,7 +126,12 @@ data class UserGoalProfile(
         val enabled = safeEnabledCategories()
         return if (candidate in enabled) candidate else enabled.first()
     }
-    val totalTargetCents: Long get() = phaseOneTargetCents + phaseTwoTargetCents
+    val totalTargetCents: Long
+        get() = if (goalPhases.any { it.targetCents >= 10_000L }) {
+            safeGoalPhases().sumOf { it.targetCents }
+        } else {
+            phaseOneTargetCents + phaseTwoTargetCents
+        }
 }
 
 @Keep

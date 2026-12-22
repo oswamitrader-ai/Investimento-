@@ -34,6 +34,7 @@ interface PortfolioRepository {
     suspend fun updateProfile(
         phaseOneTargetCents: Long,
         phaseTwoTargetCents: Long,
+        goalPhases: List<GoalPhaseConfig>,
         targetYear: Long,
         monthlyGoalCents: Long,
         dailyReminderEnabled: Boolean,
@@ -110,6 +111,7 @@ class FirestorePortfolioAdapter(
     override suspend fun updateProfile(
         phaseOneTargetCents: Long,
         phaseTwoTargetCents: Long,
+        goalPhases: List<GoalPhaseConfig>,
         targetYear: Long,
         monthlyGoalCents: Long,
         dailyReminderEnabled: Boolean,
@@ -119,6 +121,7 @@ class FirestorePortfolioAdapter(
     ): Result<Unit> = delegate.updateProfile(
         phaseOneTargetCents,
         phaseTwoTargetCents,
+        goalPhases,
         targetYear,
         monthlyGoalCents,
         dailyReminderEnabled,
@@ -275,6 +278,7 @@ class LocalInvestmentRepository(
     override suspend fun updateProfile(
         phaseOneTargetCents: Long,
         phaseTwoTargetCents: Long,
+        goalPhases: List<GoalPhaseConfig>,
         targetYear: Long,
         monthlyGoalCents: Long,
         dailyReminderEnabled: Boolean,
@@ -282,9 +286,20 @@ class LocalInvestmentRepository(
         reminderMinute: Long,
         investorProfile: InvestorProfile
     ): Result<Unit> {
+        val safePhases = goalPhases
+            .filter { it.targetCents >= 10_000L }
+            .take(10)
+            .mapIndexed { idx, phase ->
+                GoalPhaseConfig(
+                    id = phase.id.trim().ifBlank { "phase_${idx + 1}" }.take(40),
+                    title = phase.title.trim().ifBlank { "Fase ${idx + 1}" }.take(50),
+                    targetCents = phase.targetCents
+                )
+            }
         val updated = _profile.value.copy(
             phaseOneTargetCents = phaseOneTargetCents,
             phaseTwoTargetCents = phaseTwoTargetCents,
+            goalPhases = safePhases,
             targetYear = targetYear,
             monthlyGoalCents = monthlyGoalCents,
             dailyReminderEnabled = dailyReminderEnabled,
@@ -470,6 +485,17 @@ class LocalInvestmentRepository(
             put("investorName", profile.investorName)
             put("phaseOneTargetCents", profile.phaseOneTargetCents)
             put("phaseTwoTargetCents", profile.phaseTwoTargetCents)
+            val phasesArr = JSONArray()
+            profile.goalPhases.forEach { phase ->
+                phasesArr.put(
+                    JSONObject().apply {
+                        put("id", phase.id)
+                        put("title", phase.title)
+                        put("targetCents", phase.targetCents)
+                    }
+                )
+            }
+            put("goalPhases", phasesArr)
             put("targetYear", profile.targetYear)
             put("monthlyGoalCents", profile.monthlyGoalCents)
             put("dailyReminderEnabled", profile.dailyReminderEnabled)
@@ -525,12 +551,28 @@ class LocalInvestmentRepository(
             } else {
                 emptyList()
             }
+            val phasesArray = obj.optJSONArray("goalPhases")
+            val parsedPhases = if (phasesArray != null) {
+                (0 until phasesArray.length()).mapNotNull { i ->
+                    val pObj = phasesArray.optJSONObject(i) ?: return@mapNotNull null
+                    val target = pObj.optLong("targetCents", 0L)
+                    if (target < 10_000L) return@mapNotNull null
+                    GoalPhaseConfig(
+                        id = pObj.optString("id", "phase_${i + 1}").ifBlank { "phase_${i + 1}" },
+                        title = pObj.optString("title", "Fase ${i + 1}").ifBlank { "Fase ${i + 1}" },
+                        targetCents = target
+                    )
+                }.take(10)
+            } else {
+                emptyList()
+            }
             UserGoalProfile(
                 id = LOCAL_TEST_USER_ID,
                 userId = obj.optString("userId", LOCAL_TEST_USER_ID),
                 investorName = obj.optString("investorName", ""),
                 phaseOneTargetCents = obj.optLong("phaseOneTargetCents", 500_000L),
                 phaseTwoTargetCents = obj.optLong("phaseTwoTargetCents", 500_000L),
+                goalPhases = parsedPhases,
                 targetYear = obj.optLong("targetYear", 2027L),
                 monthlyGoalCents = obj.optLong("monthlyGoalCents", 45_000L),
                 dailyReminderEnabled = obj.optBoolean("dailyReminderEnabled", true),

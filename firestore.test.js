@@ -92,11 +92,24 @@ test("Authenticated owner can create, read, update, and delete UserGoalProfile",
       enabledCategories: ["TESOURO_SELIC", "ACOES", "CRIPTO"],
       customAssetTypes: ["Bitcoin", "Tesouro IPCA+"],
       hideBalances: true,
+      goalPhases: [
+        { id: "phase_1", title: "Reserva Inicial", targetCents: 500000 },
+        { id: "phase_2", title: "Expansão", targetCents: 500000 },
+        { id: "phase_3", title: "Liberdade", targetCents: 1000000 },
+      ],
       depositChallengeMax: 141,
       completedDeposits: [1, 2, 3, 25],
       monthlyPlanStartKey: "2026-12",
       skippedMonths: ["2027-01"],
       updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Reject empty goalPhases
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      goalPhases: [],
+      updatedAt: new Date(Date.now() - 500),
     })
   );
 

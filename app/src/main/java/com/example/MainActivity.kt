@@ -241,6 +241,8 @@ private fun AuthenticatedAppShell(
     val tipsState by viewModel.tipsState.collectAsStateWithLifecycle()
     val syncStatus by viewModel.syncStatus.collectAsStateWithLifecycle()
     val aiState by viewModel.aiState.collectAsStateWithLifecycle()
+    val aiReportState by viewModel.aiReportState.collectAsStateWithLifecycle()
+    val chatState by viewModel.chatState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
@@ -481,11 +483,23 @@ private fun AuthenticatedAppShell(
                         }
                         AppTab.MENTOR -> {
                             MentorAiScreen(
+                                metrics = metrics,
                                 aiState = aiState,
+                                aiReportState = aiReportState,
+                                chatState = chatState,
                                 tipsState = tipsState,
                                 isOnline = syncStatus.isOnline,
                                 onGenerateTip = { topic, question ->
                                     viewModel.generatePersonalizedAdvice(topic, question)
+                                },
+                                onAnalyzeSimulations = { summary ->
+                                    viewModel.analyzeSimulations(summary)
+                                },
+                                onSendChatMessage = { msg, summary ->
+                                    viewModel.sendChatMessage(msg, summary)
+                                },
+                                onClearChat = {
+                                    viewModel.clearChatHistory()
                                 },
                                 onToggleBookmark = { id, bookmarked ->
                                     viewModel.toggleTipBookmark(id, bookmarked)
@@ -498,10 +512,9 @@ private fun AuthenticatedAppShell(
                         AppTab.GOALS -> {
                             GoalsAndSettingsScreen(
                                 profile = metrics.profile,
-                                onSaveGoals = { p1, p2, year, monthly, enabled, hour, minute, investorProf ->
+                                onSaveGoals = { goalPhases, year, monthly, enabled, hour, minute, investorProf ->
                                     viewModel.updateGoalsAndReminder(
-                                        phaseOneTargetCents = p1,
-                                        phaseTwoTargetCents = p2,
+                                        goalPhases = goalPhases,
                                         targetYear = year,
                                         monthlyGoalCents = monthly,
                                         dailyReminderEnabled = enabled,

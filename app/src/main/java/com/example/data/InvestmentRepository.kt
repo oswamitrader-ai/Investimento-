@@ -73,6 +73,10 @@ class InvestmentRepository(
                 "investorName" to (auth.currentUser?.displayName?.trim()?.take(60) ?: ""),
                 "phaseOneTargetCents" to 500_000L,
                 "phaseTwoTargetCents" to 500_000L,
+                "goalPhases" to listOf(
+                    mapOf("id" to "phase_1", "title" to "Primeiros investimentos", "targetCents" to 500_000L),
+                    mapOf("id" to "phase_2", "title" to "Segunda etapa", "targetCents" to 500_000L)
+                ),
                 "targetYear" to 2027L,
                 "monthlyGoalCents" to 45_000L,
                 "dailyReminderEnabled" to true,
@@ -318,6 +322,7 @@ class InvestmentRepository(
     suspend fun updateProfile(
         phaseOneTargetCents: Long,
         phaseTwoTargetCents: Long,
+        goalPhases: List<GoalPhaseConfig>,
         targetYear: Long,
         monthlyGoalCents: Long,
         dailyReminderEnabled: Boolean,
@@ -328,6 +333,17 @@ class InvestmentRepository(
         var docPath = "users/unauthenticated"
         return try {
             val uid = requireUserId()
+            val safePhases = goalPhases
+                .filter { it.targetCents >= 10_000L }
+                .take(10)
+                .mapIndexed { idx, phase ->
+                    mapOf(
+                        "id" to phase.id.trim().ifBlank { "phase_${idx + 1}" }.take(40),
+                        "title" to phase.title.trim().ifBlank { "Fase ${idx + 1}" }.take(50),
+                        "targetCents" to phase.targetCents
+                    )
+                }
+            require(safePhases.isNotEmpty()) { "Adicione pelo menos uma fase válida." }
             require(phaseOneTargetCents in 10_000L..1_000_000_000L) { "Meta Fase 1 inválida." }
             require(phaseTwoTargetCents in 0L..1_000_000_000L) { "Meta Fase 2 inválida." }
             require(targetYear in 2026L..2050L) { "Ano alvo inválido." }
@@ -340,6 +356,7 @@ class InvestmentRepository(
             val updates = mapOf(
                 "phaseOneTargetCents" to phaseOneTargetCents,
                 "phaseTwoTargetCents" to phaseTwoTargetCents,
+                "goalPhases" to safePhases,
                 "targetYear" to targetYear,
                 "monthlyGoalCents" to monthlyGoalCents,
                 "dailyReminderEnabled" to dailyReminderEnabled,

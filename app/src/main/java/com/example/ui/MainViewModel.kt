@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AiAgentReport
 import com.example.data.AssetCategory
 import com.example.data.Contribution
 import com.example.data.FinancialAiRepository
@@ -11,8 +12,10 @@ import com.example.data.FinancialTipRecord
 import com.example.data.FormatUtils
 import com.example.data.GeneratedFinancialAdvice
 import com.example.data.GoalPhase
+import com.example.data.GoalPhaseConfig
 import com.example.data.InvestmentRepository
 import com.example.data.InvestorProfile
+import com.example.data.MentorChatMessage
 import com.example.data.NetworkMonitor
 import com.example.data.PortfolioRepository
 import com.example.data.SnapshotResult
@@ -75,6 +78,20 @@ sealed interface AiTipUiState {
     data class Error(val message: String) : AiTipUiState
 }
 
+sealed interface AiReportUiState {
+    data object Idle : AiReportUiState
+    data object Loading : AiReportUiState
+    data class Success(val report: AiAgentReport) : AiReportUiState
+    data class Error(val message: String) : AiReportUiState
+}
+
+data class MentorChatUiState(
+    val messages: List<MentorChatMessage> = emptyList(),
+    val isSending: Boolean = false,
+    val streamingText: String = "",
+    val error: String? = null
+)
+
 class MainViewModel(
     private val repository: PortfolioRepository,
     private val aiRepository: FinancialAiRepository,
@@ -88,6 +105,12 @@ class MainViewModel(
 
     private val _aiState = MutableStateFlow<AiTipUiState>(AiTipUiState.Idle)
     val aiState: StateFlow<AiTipUiState> = _aiState.asStateFlow()
+
+    private val _aiReportState = MutableStateFlow<AiReportUiState>(AiReportUiState.Idle)
+    val aiReportState: StateFlow<AiReportUiState> = _aiReportState.asStateFlow()
+
+    private val _chatState = MutableStateFlow(MentorChatUiState())
+    val chatState: StateFlow<MentorChatUiState> = _chatState.asStateFlow()
 
     private val profileFlow = repository.observeProfile(currentUserId)
         .map<SnapshotResult<UserGoalProfile?>, UiState<SnapshotResult<UserGoalProfile?>>> { UiState.Success(it) }
@@ -185,8 +208,9 @@ class MainViewModel(
         contributions: List<Contribution>
     ): DashboardMetrics {
         val totalCents = contributions.sumOf { it.amountCents }
-        val p1Target = profile.phaseOneTargetCents.coerceAtLeast(1L)
-        val p2Target = profile.phaseTwoTargetCents.coerceAtLeast(0L)
+        val phases = profile.safeGoalPhases()
+        val p1Target = phases.first().targetCents.coerceAtLeast(1L)
+        val p2Target = phases.drop(1).sumOf { it.targetCents }.coerceAtLeast(0L)
         val totalTarget = (p1Target + p2Target).coerceAtLeast(1L)
 
         val p1Invested = totalCents.coerceAtMost(p1Target)
@@ -338,8 +362,7 @@ class MainViewModel(
     }
 
     fun updateGoalsAndReminder(
-        phaseOneTargetCents: Long,
-        phaseTwoTargetCents: Long,
+        goalPhases: List<GoalPhaseConfig>,
         targetYear: Long,
         monthlyGoalCents: Long,
         dailyReminderEnabled: Boolean,
@@ -348,6 +371,23 @@ class MainViewModel(
         investorProfile: InvestorProfile
     ) {
         viewModelScope.launch {
+            val cleanedPhases = goalPhases
+                .filter { it.targetCents >= 10_000L }
+                .take(10)
+                .mapIndexed { idx, p ->
+                    GoalPhaseConfig(
+                        id = p.id.trim().ifBlank { "phase_${idx + 1}" }.take(40),
+                        title = p.title.trim().ifBlank { "Fase ${idx + 1}" }.take(50),
+                        targetCents = p.targetCents
+                    )
+                }
+            if (cleanedPhases.isEmpty()) {
+                _events.tryEmit("Adicione pelo menos uma fase com valor mínimo de R$ 100.")
+                return@launch
+            }
+            val derivedP1 = cleanedPhases.first().targetCents
+            val derivedP2 = cleanedPhases.drop(1).sumOf { it.targetCents }
+
             DailyReminderScheduler.scheduleDailyReminder(
                 context = appContext,
                 enabled = dailyReminderEnabled,
@@ -355,8 +395,9 @@ class MainViewModel(
                 minute = reminderMinute
             )
             val result = repository.updateProfile(
-                phaseOneTargetCents = phaseOneTargetCents,
-                phaseTwoTargetCents = phaseTwoTargetCents,
+                phaseOneTargetCents = derivedP1,
+                phaseTwoTargetCents = derivedP2,
+                goalPhases = cleanedPhases,
                 targetYear = targetYear,
                 monthlyGoalCents = monthlyGoalCents,
                 dailyReminderEnabled = dailyReminderEnabled,
@@ -367,7 +408,7 @@ class MainViewModel(
             result.onSuccess {
                 _events.tryEmit(
                     if (networkMonitor.isCurrentlyOnline()) {
-                        "Metas e lembrete salvos na nuvem!"
+                        "Metas e fases salvas na nuvem!"
                     } else {
                         "Metas salvas offline e prontas para sincronizar."
                     }
@@ -643,6 +684,112 @@ class MainViewModel(
                 )
             }
         }
+    }
+
+    fun analyzeSimulations(simulationSummary: String) {
+        val currentMetrics = (dashboardState.value as? UiState.Success)?.data
+        if (currentMetrics == null) {
+            _aiReportState.value = AiReportUiState.Error("Aguarde o carregamento do painel.")
+            return
+        }
+        if (!networkMonitor.isCurrentlyOnline()) {
+            _aiReportState.value = AiReportUiState.Error(
+                "Sem internet no momento. O simulador continua 100% funcional offline, e a análise da IA volta quando você reconectar."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _aiReportState.value = AiReportUiState.Loading
+            try {
+                val report = aiRepository.analyzeSimulationsWithAi(
+                    investorName = currentMetrics.profile.investorName,
+                    investorProfile = currentMetrics.profile.safeInvestorProfile(),
+                    enabledCategories = currentMetrics.profile.safeEnabledCategories(),
+                    simulationContextSummary = simulationSummary
+                )
+                _aiReportState.value = AiReportUiState.Success(report)
+                // Save strategic report headline as a tip for offline access
+                repository.saveTip(
+                    title = report.headline,
+                    summary = "${report.verdict}\n\nMelhor cenário: ${report.bestScenarioName} — ${report.bestScenarioReason}",
+                    actionStep = report.weeklyMission.ifBlank { report.tacticalTips.firstOrNull().orEmpty() },
+                    focusTopic = "Análise de Simulação",
+                    estimatedImpact = report.estimatedBoost.ifBlank { "Estratégia personalizada" }
+                )
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "AI simulation report timed out", e)
+                _aiReportState.value = AiReportUiState.Error("A análise demorou mais que o esperado. Tente novamente.")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "AI simulation report failed", e)
+                _aiReportState.value = AiReportUiState.Error(
+                    e.localizedMessage ?: "Não foi possível analisar suas simulações."
+                )
+            }
+        }
+    }
+
+    fun sendChatMessage(question: String, simulationSummary: String) {
+        val clean = question.trim()
+        if (clean.isEmpty() || _chatState.value.isSending) return
+        if (!networkMonitor.isCurrentlyOnline()) {
+            _chatState.value = _chatState.value.copy(
+                error = "Sem conexão no momento. Conecte-se à internet para conversar com o Agente IA."
+            )
+            return
+        }
+        val historyBefore = _chatState.value.messages
+        val userMsg = MentorChatMessage(isUser = true, text = clean)
+        _chatState.value = MentorChatUiState(
+            messages = historyBefore + userMsg,
+            isSending = true,
+            streamingText = "",
+            error = null
+        )
+
+        viewModelScope.launch {
+            try {
+                val reply = aiRepository.chatWithMentorAgent(
+                    history = historyBefore,
+                    userMessage = clean,
+                    simulationContextSummary = simulationSummary,
+                    onPartialReply = { partial ->
+                        _chatState.value = _chatState.value.copy(
+                            streamingText = partial,
+                            isSending = true
+                        )
+                    }
+                )
+                val botMsg = MentorChatMessage(isUser = false, text = reply.trim())
+                _chatState.value = _chatState.value.copy(
+                    messages = _chatState.value.messages + botMsg,
+                    isSending = false,
+                    streamingText = "",
+                    error = null
+                )
+            } catch (e: TimeoutCancellationException) {
+                Log.e(TAG, "Mentor chat timed out", e)
+                _chatState.value = _chatState.value.copy(
+                    isSending = false,
+                    streamingText = "",
+                    error = "O agente demorou para responder. Tente enviar novamente."
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e(TAG, "Mentor chat failed", e)
+                _chatState.value = _chatState.value.copy(
+                    isSending = false,
+                    streamingText = "",
+                    error = e.localizedMessage ?: "Não foi possível obter resposta do agente."
+                )
+            }
+        }
+    }
+
+    fun clearChatHistory() {
+        _chatState.value = MentorChatUiState()
     }
 
     fun toggleTipBookmark(tipId: String, bookmarked: Boolean) {

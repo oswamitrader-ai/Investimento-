@@ -130,6 +130,7 @@ fun DualMilestoneArcHero(
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
+                    val phases = metrics.profile.safeGoalPhases()
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = if (metrics.phaseOneProgress >= 1f) {
@@ -138,12 +139,15 @@ fun DualMilestoneArcHero(
                             EmeraldPrimary.copy(alpha = 0.18f)
                         }
                     ) {
+                        val badgeLabel = if (metrics.phaseOneProgress >= 1f) {
+                            if (phases.size > 2) "FASE 2+ • ${phases.size} ETAPAS"
+                            else if (phases.size == 2) "FASE 2 • META ${metrics.profile.targetYear}"
+                            else "META CONCLUÍDA"
+                        } else {
+                            "FASE 1 • ${FormatUtils.formatBrlCompact(metrics.profile.phaseOneTargetCents)}"
+                        }
                         Text(
-                            text = if (metrics.phaseOneProgress >= 1f) {
-                                "FASE 2 • META ${metrics.profile.targetYear}"
-                            } else {
-                                "FASE 1 • RUMO AOS 5K"
-                            },
+                            text = badgeLabel,
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMonoFamily,
                             color = if (metrics.phaseOneProgress >= 1f) GoldBright else EmeraldBright,
@@ -247,20 +251,30 @@ fun DualMilestoneArcHero(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val hideBalances = metrics.profile.hideBalances
+                    val phases = metrics.profile.safeGoalPhases()
+                    val firstPhaseTarget = phases.first().targetCents
+                    val restTarget = phases.drop(1).sumOf { it.targetCents }
                     PhaseMiniCard(
-                        title = "1º Marco • ${FormatUtils.formatBrlCompact(metrics.profile.phaseOneTargetCents)}",
+                        title = "1º Marco • ${FormatUtils.formatBrlCompact(firstPhaseTarget)}",
                         currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.phaseOneInvestedCents),
                         progress = animP1,
                         accent = EmeraldBright,
                         modifier = Modifier.weight(1f)
                     )
-                    PhaseMiniCard(
-                        title = "2º Marco • ${FormatUtils.formatBrlCompact(metrics.profile.phaseTwoTargetCents)}",
-                        currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.phaseTwoInvestedCents),
-                        progress = animP2,
-                        accent = GoldBright,
-                        modifier = Modifier.weight(1f)
-                    )
+                    if (restTarget > 0L) {
+                        val restTitle = if (phases.size > 2) {
+                            "2º+ (${phases.size - 1}) • ${FormatUtils.formatBrlCompact(restTarget)}"
+                        } else {
+                            "2º Marco • ${FormatUtils.formatBrlCompact(restTarget)}"
+                        }
+                        PhaseMiniCard(
+                            title = restTitle,
+                            currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.phaseTwoInvestedCents),
+                            progress = animP2,
+                            accent = GoldBright,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
