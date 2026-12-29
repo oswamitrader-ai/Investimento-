@@ -64,6 +64,7 @@ data class UserGoalProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
     val investorName: String = "",
+    val payerEmail: String = "",
     val phaseOneTargetCents: Long = 500_000L,
     val phaseTwoTargetCents: Long = 500_000L,
     val goalPhases: List<GoalPhaseConfig> = emptyList(),

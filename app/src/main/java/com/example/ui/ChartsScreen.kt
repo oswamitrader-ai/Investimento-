@@ -137,7 +137,8 @@ fun ChartsScreen(
         item {
             MonthlyContributionBarChart(
                 points = metrics.monthlyBars,
-                monthlyGoalCents = metrics.profile.monthlyGoalCents
+                monthlyGoalCents = metrics.profile.monthlyGoalCents,
+                hideBalances = metrics.profile.hideBalances
             )
         }
 

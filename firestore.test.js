@@ -86,6 +86,7 @@ test("Authenticated owner can create, read, update, and delete UserGoalProfile",
   await assertSucceeds(
     aliceDb.collection("users").doc(ALICE_UID).update({
       investorName: "Carlos Investidor",
+      payerEmail: "carlos@exemplo.com",
       monthlyGoalCents: 60000,
       reminderHour: 9,
       defaultCategory: "CRIPTO",

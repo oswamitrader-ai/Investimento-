@@ -13,6 +13,10 @@
           "type": "string",
           "description": "Nome personalizado do investidor."
         },
+        "payerEmail": {
+          "type": "string",
+          "description": "E-mail padrão do pagador salvo para Pix e checkout Mercado Pago."
+        },
         "phaseOneTargetCents": {
           "type": "integer",
           "description": "Meta da Fase 1 em centavos (padrão 500000 = R$ 5.000,00)."

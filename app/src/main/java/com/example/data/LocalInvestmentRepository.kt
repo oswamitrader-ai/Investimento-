@@ -52,6 +52,7 @@ interface PortfolioRepository {
     ): Result<Unit>
     suspend fun updateInvestorSettings(
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -142,6 +143,7 @@ class FirestorePortfolioAdapter(
 
     override suspend fun updateInvestorSettings(
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -152,6 +154,7 @@ class FirestorePortfolioAdapter(
         reminderMinute: Long
     ): Result<Unit> = delegate.updateInvestorSettings(
         investorName = investorName,
+        payerEmail = payerEmail,
         investorProfile = investorProfile,
         defaultCategory = defaultCategory,
         enabledCategories = enabledCategories,
@@ -352,6 +355,7 @@ class LocalInvestmentRepository(
 
     override suspend fun updateInvestorSettings(
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -362,6 +366,7 @@ class LocalInvestmentRepository(
         reminderMinute: Long
     ): Result<Unit> {
         val cleanName = investorName.trim().take(60)
+        val cleanEmail = payerEmail.trim().take(120)
         val safeEnabled = enabledCategories.distinct().ifEmpty { listOf(AssetCategory.TESOURO_SELIC) }
         val safeDefault = if (defaultCategory in safeEnabled) defaultCategory else safeEnabled.first()
         val safeCustom = customAssetTypes
@@ -371,6 +376,7 @@ class LocalInvestmentRepository(
             .take(20)
         val updated = _profile.value.copy(
             investorName = cleanName,
+            payerEmail = cleanEmail,
             investorProfile = investorProfile.name,
             defaultCategory = safeDefault.name,
             enabledCategories = safeEnabled.map { it.name },
@@ -483,6 +489,7 @@ class LocalInvestmentRepository(
         val obj = JSONObject().apply {
             put("userId", profile.userId)
             put("investorName", profile.investorName)
+            put("payerEmail", profile.payerEmail)
             put("phaseOneTargetCents", profile.phaseOneTargetCents)
             put("phaseTwoTargetCents", profile.phaseTwoTargetCents)
             val phasesArr = JSONArray()
@@ -570,6 +577,7 @@ class LocalInvestmentRepository(
                 id = LOCAL_TEST_USER_ID,
                 userId = obj.optString("userId", LOCAL_TEST_USER_ID),
                 investorName = obj.optString("investorName", ""),
+                payerEmail = obj.optString("payerEmail", ""),
                 phaseOneTargetCents = obj.optLong("phaseOneTargetCents", 500_000L),
                 phaseTwoTargetCents = obj.optLong("phaseTwoTargetCents", 500_000L),
                 goalPhases = parsedPhases,

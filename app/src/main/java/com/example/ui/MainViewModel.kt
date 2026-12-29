@@ -16,7 +16,10 @@ import com.example.data.GoalPhaseConfig
 import com.example.data.InvestmentRepository
 import com.example.data.InvestorProfile
 import com.example.data.MentorChatMessage
+import com.example.data.MercadoPagoConfigMode
+import com.example.data.MercadoPagoRepository
 import com.example.data.NetworkMonitor
+import com.example.data.PendingContributionDraft
 import com.example.data.PortfolioRepository
 import com.example.data.SnapshotResult
 import com.example.data.SyncStatus
@@ -97,7 +100,8 @@ class MainViewModel(
     private val aiRepository: FinancialAiRepository,
     private val networkMonitor: NetworkMonitor,
     private val appContext: Context,
-    private val currentUserId: String
+    private val currentUserId: String,
+    private val mercadoPagoRepository: MercadoPagoRepository = MercadoPagoRepository()
 ) : ViewModel() {
 
     private val _events = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -111,6 +115,17 @@ class MainViewModel(
 
     private val _chatState = MutableStateFlow(MentorChatUiState())
     val chatState: StateFlow<MentorChatUiState> = _chatState.asStateFlow()
+
+    private val _checkoutState = MutableStateFlow<CheckoutPhaseState>(CheckoutPhaseState.Idle)
+    val checkoutState: StateFlow<CheckoutPhaseState> = _checkoutState.asStateFlow()
+
+    val mercadoPagoConfigMode: MercadoPagoConfigMode
+        get() = mercadoPagoRepository.configMode
+
+    val mercadoPagoIsSandbox: Boolean
+        get() = mercadoPagoRepository.isSandboxToken
+
+    private var approvedPaymentIds = mutableSetOf<String>()
 
     private val profileFlow = repository.observeProfile(currentUserId)
         .map<SnapshotResult<UserGoalProfile?>, UiState<SnapshotResult<UserGoalProfile?>>> { UiState.Success(it) }
@@ -350,15 +365,52 @@ class MainViewModel(
         }
     }
 
-    fun deleteContribution(contributionId: String) {
+    fun deleteContribution(contributionId: String, emitFeedback: Boolean = true) {
         viewModelScope.launch {
             val result = repository.deleteContribution(contributionId)
             result.onSuccess {
-                _events.tryEmit("Aporte removido.")
+                if (emitFeedback) {
+                    _events.tryEmit("Aporte removido.")
+                }
             }.onFailure { err ->
                 _events.tryEmit(err.localizedMessage ?: "Erro ao remover aporte.")
             }
         }
+    }
+
+    fun restoreContribution(contribution: Contribution) {
+        viewModelScope.launch {
+            val result = repository.addContribution(
+                amountCents = contribution.amountCents,
+                category = contribution.safeCategory(),
+                phase = contribution.safePhase(),
+                note = contribution.note,
+                investedDateMillis = contribution.investedDateMillis
+            )
+            result.onSuccess {
+                _events.tryEmit("Aporte restaurado!")
+            }.onFailure { err ->
+                _events.tryEmit(err.localizedMessage ?: "Não foi possível restaurar o aporte.")
+            }
+        }
+    }
+
+    fun toggleHideBalances() {
+        val profile = (dashboardState.value as? UiState.Success)?.data?.profile ?: return
+        val nextHide = !profile.hideBalances
+        updateInvestorSettings(
+            investorName = profile.investorName,
+            payerEmail = profile.payerEmail,
+            investorProfile = profile.safeInvestorProfile(),
+            defaultCategory = profile.safeDefaultCategory(),
+            enabledCategories = profile.safeEnabledCategories(),
+            customAssetTypes = profile.customAssetTypes,
+            hideBalances = nextHide,
+            dailyReminderEnabled = profile.dailyReminderEnabled,
+            reminderHour = profile.reminderHour.toInt(),
+            reminderMinute = profile.reminderMinute.toInt(),
+            feedbackMessage = if (nextHide) "Valores ocultados." else "Valores visíveis."
+        )
     }
 
     fun updateGoalsAndReminder(
@@ -421,6 +473,7 @@ class MainViewModel(
 
     fun updateInvestorSettings(
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -440,6 +493,7 @@ class MainViewModel(
             )
             val result = repository.updateInvestorSettings(
                 investorName = investorName,
+                payerEmail = payerEmail.trim().take(120),
                 investorProfile = investorProfile,
                 defaultCategory = defaultCategory,
                 enabledCategories = enabledCategories,
@@ -457,6 +511,70 @@ class MainViewModel(
                 _events.tryEmit(err.localizedMessage ?: "Erro ao salvar configurações.")
             }
         }
+    }
+
+    private suspend fun savePayerEmailIfNeeded(rawEmail: String) {
+        val clean = rawEmail.trim().take(120)
+        if (!MercadoPagoRepository.isValidEmail(clean)) return
+        val profile = (dashboardState.value as? UiState.Success)?.data?.profile ?: return
+        if (profile.payerEmail.equals(clean, ignoreCase = true)) return
+        repository.updateInvestorSettings(
+            investorName = profile.investorName,
+            payerEmail = clean,
+            investorProfile = profile.safeInvestorProfile(),
+            defaultCategory = profile.safeDefaultCategory(),
+            enabledCategories = profile.safeEnabledCategories(),
+            customAssetTypes = profile.customAssetTypes,
+            hideBalances = profile.hideBalances,
+            dailyReminderEnabled = profile.dailyReminderEnabled,
+            reminderHour = profile.reminderHour,
+            reminderMinute = profile.reminderMinute
+        )
+    }
+
+    fun persistPendingCheckoutDraft(draft: PendingContributionDraft) {
+        runCatching {
+            val prefs = appContext.getSharedPreferences(CHECKOUT_PREFS, Context.MODE_PRIVATE)
+            prefs.edit()
+                .putLong("amount_cents", draft.amountCents)
+                .putString("category", draft.category.name)
+                .putString("phase", draft.phase.name)
+                .putString("note", draft.note.take(120))
+                .putLong("date_millis", draft.investedDateMillis)
+                .putLong("saved_at", System.currentTimeMillis())
+                .apply()
+        }
+    }
+
+    fun loadPendingCheckoutDraft(): PendingContributionDraft? {
+        val prefs = appContext.getSharedPreferences(CHECKOUT_PREFS, Context.MODE_PRIVATE)
+        val savedAt = prefs.getLong("saved_at", 0L)
+        if (savedAt <= 0L || System.currentTimeMillis() - savedAt > PENDING_DRAFT_TTL_MS) {
+            clearPendingCheckoutDraft()
+            return null
+        }
+        val amountCents = prefs.getLong("amount_cents", 0L)
+        if (amountCents < 100L) return null
+        val categoryName = prefs.getString("category", AssetCategory.TESOURO_SELIC.name)
+        val phaseName = prefs.getString("phase", GoalPhase.BASE_5K.name)
+        val category = AssetCategory.entries.firstOrNull { it.name == categoryName }
+            ?: AssetCategory.TESOURO_SELIC
+        val phase = GoalPhase.entries.firstOrNull { it.name == phaseName }
+            ?: GoalPhase.BASE_5K
+        return PendingContributionDraft(
+            amountCents = amountCents,
+            category = category,
+            phase = phase,
+            note = prefs.getString("note", "").orEmpty(),
+            investedDateMillis = prefs.getLong("date_millis", System.currentTimeMillis())
+        )
+    }
+
+    fun clearPendingCheckoutDraft() {
+        appContext.getSharedPreferences(CHECKOUT_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
     }
 
     fun toggleProgressiveDeposit(
@@ -792,6 +910,148 @@ class MainViewModel(
         _chatState.value = MentorChatUiState()
     }
 
+    fun resetCheckoutState() {
+        _checkoutState.value = CheckoutPhaseState.Idle
+    }
+
+    fun startMercadoPagoPix(
+        draft: PendingContributionDraft,
+        payerEmail: String,
+        investorName: String
+    ) {
+        if (!networkMonitor.isCurrentlyOnline()) {
+            _checkoutState.value = CheckoutPhaseState.Error(
+                "Sem conexão com a internet. Conecte-se para gerar o QR Code Pix."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _checkoutState.value = CheckoutPhaseState.Creating
+            persistPendingCheckoutDraft(draft)
+            savePayerEmailIfNeeded(payerEmail)
+            val result = mercadoPagoRepository.createPixPayment(
+                draft = draft,
+                payerEmail = payerEmail,
+                investorName = investorName
+            )
+            result.onSuccess { pix ->
+                if (pix.isApproved) {
+                    finalizeApprovedCheckout(draft, pix.paymentId, "Pix")
+                } else {
+                    _checkoutState.value = CheckoutPhaseState.PixReady(pix)
+                }
+            }.onFailure { err ->
+                _checkoutState.value = CheckoutPhaseState.Error(
+                    err.localizedMessage ?: "Não foi possível criar a cobrança Pix."
+                )
+            }
+        }
+    }
+
+    fun startMercadoPagoCheckoutPro(
+        draft: PendingContributionDraft,
+        payerEmail: String
+    ) {
+        if (!networkMonitor.isCurrentlyOnline()) {
+            _checkoutState.value = CheckoutPhaseState.Error(
+                "Sem conexão com a internet. Conecte-se para gerar o checkout online."
+            )
+            return
+        }
+        viewModelScope.launch {
+            _checkoutState.value = CheckoutPhaseState.Creating
+            persistPendingCheckoutDraft(draft)
+            savePayerEmailIfNeeded(payerEmail)
+            val result = mercadoPagoRepository.createCheckoutPreference(
+                draft = draft,
+                payerEmail = payerEmail
+            )
+            result.onSuccess { pref ->
+                _checkoutState.value = CheckoutPhaseState.CheckoutProReady(pref)
+            }.onFailure { err ->
+                _checkoutState.value = CheckoutPhaseState.Error(
+                    err.localizedMessage ?: "Não foi possível criar o link de checkout."
+                )
+            }
+        }
+    }
+
+    fun checkMercadoPagoPaymentStatus(
+        draft: PendingContributionDraft,
+        paymentId: String,
+        methodLabel: String
+    ) {
+        val current = _checkoutState.value
+        if (current is CheckoutPhaseState.Approved) return
+        when (current) {
+            is CheckoutPhaseState.PixReady -> _checkoutState.value = current.copy(checkingStatus = true)
+            is CheckoutPhaseState.CheckoutProReady -> _checkoutState.value = current.copy(checkingStatus = true)
+            else -> Unit
+        }
+        viewModelScope.launch {
+            val result = mercadoPagoRepository.fetchPaymentStatus(paymentId)
+            result.onSuccess { status ->
+                if (status.isApproved) {
+                    finalizeApprovedCheckout(draft, status.paymentId, methodLabel)
+                } else if (status.isRejected) {
+                    _checkoutState.value = CheckoutPhaseState.Error(
+                        "Pagamento $paymentId foi recusado ou cancelado (${status.statusDetail})."
+                    )
+                } else {
+                    when (val latest = _checkoutState.value) {
+                        is CheckoutPhaseState.PixReady -> {
+                            _checkoutState.value = latest.copy(
+                                payment = latest.payment.copy(
+                                    status = status.status,
+                                    statusDetail = status.statusDetail
+                                ),
+                                checkingStatus = false
+                            )
+                        }
+                        is CheckoutPhaseState.CheckoutProReady -> {
+                            _checkoutState.value = latest.copy(checkingStatus = false)
+                            _events.tryEmit("Status atual do pagamento: ${status.status}.")
+                        }
+                        else -> Unit
+                    }
+                }
+            }.onFailure { err ->
+                when (val latest = _checkoutState.value) {
+                    is CheckoutPhaseState.PixReady -> _checkoutState.value = latest.copy(checkingStatus = false)
+                    is CheckoutPhaseState.CheckoutProReady -> _checkoutState.value = latest.copy(checkingStatus = false)
+                    else -> _checkoutState.value = CheckoutPhaseState.Error(
+                        err.localizedMessage ?: "Erro ao consultar pagamento."
+                    )
+                }
+                _events.tryEmit(err.localizedMessage ?: "Erro ao consultar status do pagamento.")
+            }
+        }
+    }
+
+    private suspend fun finalizeApprovedCheckout(
+        draft: PendingContributionDraft,
+        paymentId: String,
+        methodLabel: String
+    ) {
+        if (approvedPaymentIds.add(paymentId)) {
+            val suffix = "Pago via MP $methodLabel (#$paymentId)"
+            val mergedNote = if (draft.note.isBlank()) suffix else "${draft.note.trim()} • $suffix"
+            repository.addContribution(
+                amountCents = draft.amountCents,
+                category = draft.category,
+                phase = draft.phase,
+                note = mergedNote.take(120),
+                investedDateMillis = draft.investedDateMillis
+            )
+            _events.tryEmit("Pagamento aprovado! Aporte de ${FormatUtils.formatBrl(draft.amountCents)} salvo.")
+        }
+        clearPendingCheckoutDraft()
+        _checkoutState.value = CheckoutPhaseState.Approved(
+            paymentId = paymentId,
+            methodLabel = methodLabel
+        )
+    }
+
     fun toggleTipBookmark(tipId: String, bookmarked: Boolean) {
         viewModelScope.launch {
             repository.toggleTipBookmark(tipId, bookmarked)
@@ -807,5 +1067,7 @@ class MainViewModel(
     private companion object {
         const val TAG = "MainVM"
         const val STOP_TIMEOUT_MILLIS = 5000L
+        const val CHECKOUT_PREFS = "meta10k_pending_checkout"
+        const val PENDING_DRAFT_TTL_MS = 2 * 60 * 60 * 1000L
     }
 }

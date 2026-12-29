@@ -52,6 +52,7 @@ service cloud.firestore {
              data.investorProfile is string &&
              data.investorProfile in ['CONSERVADOR', 'MODERADO', 'ARROJADO'] &&
              (!('investorName' in data) || (data.investorName is string && data.investorName.size() <= 60)) &&
+             (!('payerEmail' in data) || (data.payerEmail is string && data.payerEmail.size() <= 120)) &&
              (!('defaultCategory' in data) || (data.defaultCategory is string && data.defaultCategory in ['TESOURO_SELIC', 'CDB_RENDA_FIXA', 'LCI_LCA', 'FIIS', 'ACOES', 'CRIPTO', 'CAIXINHA', 'OUTROS'])) &&
              (!('enabledCategories' in data) || (data.enabledCategories is list && data.enabledCategories.size() >= 1 && data.enabledCategories.size() <= 12 && data.enabledCategories[0] is string)) &&
              (!('customAssetTypes' in data) || (data.customAssetTypes is list && data.customAssetTypes.size() <= 20 && (data.customAssetTypes.size() == 0 || (data.customAssetTypes[0] is string && data.customAssetTypes[0].size() <= 40)))) &&
@@ -129,7 +130,7 @@ service cloud.firestore {
                          'createdAt', 'updatedAt'
                        ]) &&
                        incoming().keys().hasOnly([
-                         'userId', 'investorName', 'phaseOneTargetCents', 'phaseTwoTargetCents',
+                         'userId', 'investorName', 'payerEmail', 'phaseOneTargetCents', 'phaseTwoTargetCents',
                          'goalPhases', 'targetYear', 'monthlyGoalCents', 'dailyReminderEnabled',
                          'reminderHour', 'reminderMinute', 'investorProfile',
                          'defaultCategory', 'enabledCategories', 'customAssetTypes',
@@ -151,7 +152,7 @@ service cloud.firestore {
                        incoming().updatedAt is timestamp &&
                        incoming().updatedAt <= request.time &&
                        incoming().diff(existing()).affectedKeys().hasOnly([
-                         'investorName', 'phaseOneTargetCents', 'phaseTwoTargetCents',
+                         'investorName', 'payerEmail', 'phaseOneTargetCents', 'phaseTwoTargetCents',
                          'goalPhases', 'targetYear', 'monthlyGoalCents', 'dailyReminderEnabled',
                          'reminderHour', 'reminderMinute', 'investorProfile',
                          'defaultCategory', 'enabledCategories', 'customAssetTypes',

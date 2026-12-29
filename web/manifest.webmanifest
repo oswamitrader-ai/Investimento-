@@ -1,0 +1,18 @@
+{
+  "name": "Meta 10K — Metas visuais e constância",
+  "short_name": "Meta 10K",
+  "description": "Planejador visual de investimentos com fases dinâmicas, calendário 1 a 141, plano mensal flexível e simulador de juros compostos.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0A0E12",
+  "theme_color": "#0A0E12",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

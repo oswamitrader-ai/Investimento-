@@ -71,6 +71,7 @@ class InvestmentRepository(
             val payload = mapOf(
                 "userId" to uid,
                 "investorName" to (auth.currentUser?.displayName?.trim()?.take(60) ?: ""),
+                "payerEmail" to (auth.currentUser?.email?.trim()?.take(120) ?: ""),
                 "phaseOneTargetCents" to 500_000L,
                 "phaseTwoTargetCents" to 500_000L,
                 "goalPhases" to listOf(
@@ -463,6 +464,7 @@ class InvestmentRepository(
 
     suspend fun updateInvestorSettings(
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -476,6 +478,7 @@ class InvestmentRepository(
         return try {
             val uid = requireUserId()
             val cleanName = investorName.trim().take(60)
+            val cleanEmail = payerEmail.trim().take(120)
             val safeEnabled = enabledCategories.distinct().ifEmpty { listOf(AssetCategory.TESOURO_SELIC) }
             val safeDefault = if (defaultCategory in safeEnabled) defaultCategory else safeEnabled.first()
             val safeCustom = customAssetTypes
@@ -491,6 +494,7 @@ class InvestmentRepository(
 
             val updates = mapOf(
                 "investorName" to cleanName,
+                "payerEmail" to cleanEmail,
                 "investorProfile" to investorProfile.name,
                 "defaultCategory" to safeDefault.name,
                 "enabledCategories" to safeEnabled.map { it.name },

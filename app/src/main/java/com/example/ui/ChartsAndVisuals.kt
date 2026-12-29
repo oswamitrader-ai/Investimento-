@@ -6,7 +6,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,6 +43,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,9 @@ import com.example.ui.theme.CategoryFiis
 import com.example.ui.theme.CategoryLciLca
 import com.example.ui.theme.CategoryOutros
 import com.example.ui.theme.CategoryTesouro
+import com.example.ui.theme.CyanTertiary
 import com.example.ui.theme.EmeraldBright
+import com.example.ui.theme.EmeraldContainer
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldSecondary
@@ -245,34 +250,85 @@ fun DualMilestoneArcHero(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Phase 1 and Phase 2 mini progress bars
+                // Individual phase track (every custom phase from Goals)
+                val phases = metrics.profile.safeGoalPhases()
+                val hideBalances = metrics.profile.hideBalances
+                var cumulativeStart = 0L
+                val phaseItems = phases.mapIndexed { index, phase ->
+                    val target = phase.targetCents.coerceAtLeast(1L)
+                    val investedInPhase = (metrics.totalInvestedCents - cumulativeStart)
+                        .coerceIn(0L, target)
+                    val remainingInPhase = (target - investedInPhase).coerceAtLeast(0L)
+                    val progress = (investedInPhase.toFloat() / target.toFloat()).coerceIn(0f, 1f)
+                    val completed = investedInPhase >= target
+                    cumulativeStart += target
+                    Triple(
+                        phase,
+                        Triple(investedInPhase, remainingInPhase, progress),
+                        Triple(index, target, completed)
+                    )
+                }
+                val completedPhasesCount = phaseItems.count { it.third.third }
+                val firstIncompleteIndex = phaseItems.indexOfFirst { !it.third.third }
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val hideBalances = metrics.profile.hideBalances
-                    val phases = metrics.profile.safeGoalPhases()
-                    val firstPhaseTarget = phases.first().targetCents
-                    val restTarget = phases.drop(1).sumOf { it.targetCents }
-                    PhaseMiniCard(
-                        title = "1º Marco • ${FormatUtils.formatBrlCompact(firstPhaseTarget)}",
-                        currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.phaseOneInvestedCents),
-                        progress = animP1,
-                        accent = EmeraldBright,
-                        modifier = Modifier.weight(1f)
+                    Text(
+                        text = "TRILHA DAS FASES",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                        letterSpacing = 0.8.sp
                     )
-                    if (restTarget > 0L) {
-                        val restTitle = if (phases.size > 2) {
-                            "2º+ (${phases.size - 1}) • ${FormatUtils.formatBrlCompact(restTarget)}"
+                    Text(
+                        text = "$completedPhasesCount/${phases.size} concluídas",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (completedPhasesCount == phases.size && phases.isNotEmpty()) {
+                            EmeraldBright
                         } else {
-                            "2º Marco • ${FormatUtils.formatBrlCompact(restTarget)}"
+                            TextSecondary
                         }
-                        PhaseMiniCard(
-                            title = restTitle,
-                            currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.phaseTwoInvestedCents),
-                            progress = animP2,
-                            accent = GoldBright,
-                            modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    phaseItems.forEach { (phase, amounts, meta) ->
+                        val (investedInPhase, remainingInPhase, progress) = amounts
+                        val (index, target, completed) = meta
+                        val isCurrent = index == firstIncompleteIndex
+                        val accent = when {
+                            completed -> EmeraldBright
+                            index == 0 -> EmeraldBright
+                            index % 2 == 1 -> GoldBright
+                            else -> CyanTertiary
+                        }
+                        val statusText = when {
+                            completed -> "Concluída!"
+                            hideBalances -> "Falta R$ •••••"
+                            else -> "Falta ${FormatUtils.formatBrlWhole(remainingInPhase)}"
+                        }
+                        PhaseTrackCard(
+                            badge = "F${index + 1}",
+                            title = phase.title,
+                            currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(investedInPhase),
+                            statusText = statusText,
+                            targetText = FormatUtils.formatBrlCompact(target),
+                            progress = progress,
+                            completed = completed,
+                            isCurrent = isCurrent,
+                            accent = accent,
+                            modifier = Modifier
+                                .width(164.dp)
+                                .testTag("phase_track_card_${index + 1}")
                         )
                     }
                 }
@@ -282,27 +338,98 @@ fun DualMilestoneArcHero(
 }
 
 @Composable
-private fun PhaseMiniCard(
+private fun PhaseTrackCard(
+    badge: String,
     title: String,
     currentText: String,
+    statusText: String,
+    targetText: String,
     progress: Float,
+    completed: Boolean,
+    isCurrent: Boolean,
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val surfaceColor = when {
+        completed -> EmeraldContainer.copy(alpha = 0.28f)
+        isCurrent -> accent.copy(alpha = 0.08f)
+        else -> ObsidianSurfaceVariant
+    }
+    val borderColor = when {
+        completed -> EmeraldPrimary.copy(alpha = 0.55f)
+        isCurrent -> accent.copy(alpha = 0.78f)
+        else -> ObsidianOutlineSubtle
+    }
+    val borderWidth = if (isCurrent) 1.5.dp else 1.dp
+
     Surface(
         shape = MaterialTheme.shapes.medium,
-        color = ObsidianSurfaceVariant,
-        border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianOutlineSubtle),
+        color = surfaceColor,
+        border = androidx.compose.foundation.BorderStroke(borderWidth, borderColor),
         modifier = modifier
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            verticalArrangement = Arrangement.spacedBy(5.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(6.dp),
+                        color = accent.copy(alpha = 0.16f)
+                    ) {
+                        Text(
+                            text = badge,
+                            fontFamily = JetBrainsMonoFamily,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 10.sp,
+                            color = accent,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (isCurrent) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = accent.copy(alpha = 0.22f)
+                        ) {
+                            Text(
+                                text = "Atual",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = accent,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                if (completed) {
+                    Icon(
+                        imageVector = Icons.Filled.CheckCircle,
+                        contentDescription = "Fase concluída",
+                        tint = EmeraldBright,
+                        modifier = Modifier.size(16.dp)
+                    )
+                } else {
+                    Text(
+                        text = "${(progress * 100).toInt()}%",
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 11.sp,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isCurrent) accent else TextSecondary
+                    )
+                }
+            }
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary,
+                style = MaterialTheme.typography.labelMedium,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -310,8 +437,25 @@ private fun PhaseMiniCard(
                 text = currentText,
                 fontFamily = JetBrainsMonoFamily,
                 fontWeight = FontWeight.Bold,
-                fontSize = 14.sp,
+                fontSize = 13.sp,
                 color = TextPrimary,
+                maxLines = 1
+            )
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.labelSmall,
+                color = when {
+                    completed -> EmeraldBright
+                    isCurrent -> accent
+                    else -> TextMuted
+                },
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "Meta: $targetText",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextMuted,
                 maxLines = 1
             )
             Box(
@@ -600,6 +744,7 @@ fun CumulativeGrowthLineChart(
 fun MonthlyContributionBarChart(
     points: List<MonthlyBarPoint>,
     monthlyGoalCents: Long,
+    hideBalances: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -624,7 +769,7 @@ fun MonthlyContributionBarChart(
                         color = TextPrimary
                     )
                     Text(
-                        text = "Meta mensal: ${FormatUtils.formatBrl(monthlyGoalCents)}",
+                        text = "Meta mensal: ${if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(monthlyGoalCents)}",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -695,7 +840,7 @@ fun MonthlyContributionBarChart(
                                 color = TextSecondary
                             )
                             Text(
-                                text = FormatUtils.formatBrlCompact(pt.totalCents),
+                                text = if (hideBalances) "•••" else FormatUtils.formatBrlCompact(pt.totalCents),
                                 fontFamily = JetBrainsMonoFamily,
                                 fontSize = 10.sp,
                                 color = if (pt.totalCents >= monthlyGoalCents) EmeraldBright else TextMuted

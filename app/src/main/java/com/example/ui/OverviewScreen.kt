@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -27,23 +28,38 @@ import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -84,11 +100,44 @@ fun OverviewScreen(
     onResetMonthlyPlan: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     val suggestedPhase = if (metrics.totalInvestedCents < metrics.profile.phaseOneTargetCents) {
         GoalPhase.BASE_5K
     } else {
         GoalPhase.META_2027
     }
+    var historyQuery by rememberSaveable { mutableStateOf("") }
+    var historyFilter by rememberSaveable { mutableStateOf("ALL") } // ALL | MP | <AssetCategory.name>
+
+    val presentCategories = remember(metrics.contributions) {
+        metrics.contributions.map { it.safeCategory() }.distinct()
+    }
+    val mpCount = remember(metrics.contributions) {
+        metrics.contributions.count { it.note.contains("Pago via MP", ignoreCase = true) }
+    }
+    val filteredContributions = remember(metrics.contributions, historyQuery, historyFilter) {
+        val q = historyQuery.trim().lowercase()
+        metrics.contributions.filter { item ->
+            val matchesFilter = when (historyFilter) {
+                "ALL" -> true
+                "MP" -> item.note.contains("Pago via MP", ignoreCase = true)
+                else -> item.safeCategory().name == historyFilter
+            }
+            if (!matchesFilter) return@filter false
+            if (q.isEmpty()) return@filter true
+            val formattedVal = FormatUtils.formatBrl(item.amountCents).lowercase()
+            val plainVal = (item.amountCents / 100L).toString()
+            item.note.lowercase().contains(q) ||
+                item.safeCategory().displayName.lowercase().contains(q) ||
+                formattedVal.contains(q) ||
+                plainVal.contains(q) ||
+                FormatUtils.formatDateShort(item.investedDateMillis).lowercase().contains(q)
+        }
+    }
+    val filteredTotalCents = remember(filteredContributions) {
+        filteredContributions.sumOf { it.amountCents }
+    }
+    val hasActiveHistoryFilter = historyQuery.isNotBlank() || historyFilter != "ALL"
 
     LazyColumn(
         modifier = modifier
@@ -144,8 +193,14 @@ fun OverviewScreen(
         item {
             DepositCalendarCard(
                 metrics = metrics,
-                onToggleProgressiveDeposit = onToggleProgressiveDeposit,
-                onAddMonthlyDeposit = onAddMonthlyDeposit,
+                onToggleProgressiveDeposit = { number ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onToggleProgressiveDeposit(number)
+                },
+                onAddMonthlyDeposit = { monthKey, amountCents ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onAddMonthlyDeposit(monthKey, amountCents)
+                },
                 onRemoveMonthlyDeposit = onRemoveMonthlyDeposit,
                 onToggleSkipMonth = onToggleSkipMonth,
                 onResetMonthlyPlan = onResetMonthlyPlan
@@ -212,7 +267,10 @@ fun OverviewScreen(
                         )
                         presets.forEach { (cents, label) ->
                             Button(
-                                onClick = { onQuickAdd(cents) },
+                                onClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onQuickAdd(cents)
+                                },
                                 shape = RoundedCornerShape(14.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ObsidianSurfaceVariant,
@@ -284,21 +342,177 @@ fun OverviewScreen(
 
         // Recent Contributions Header
         item {
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(
-                    text = "Histórico de Aportes",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = TextPrimary
-                )
-                Text(
-                    text = "${metrics.contributions.size} ${if (metrics.contributions.size == 1) "registro" else "registros"}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = TextSecondary
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Histórico de Aportes",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "${metrics.contributions.size} ${if (metrics.contributions.size == 1) "registro" else "registros"}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextSecondary
+                    )
+                }
+
+                if (metrics.contributions.isNotEmpty()) {
+                    OutlinedTextField(
+                        value = historyQuery,
+                        onValueChange = { historyQuery = it.take(40) },
+                        placeholder = { Text("Buscar por valor, ativo ou nota...", color = TextMuted) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Filled.Search,
+                                contentDescription = "Buscar aporte",
+                                tint = TextSecondary
+                            )
+                        },
+                        trailingIcon = {
+                            if (historyQuery.isNotBlank()) {
+                                IconButton(
+                                    onClick = { historyQuery = "" },
+                                    modifier = Modifier.testTag("history_search_clear")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Close,
+                                        contentDescription = "Limpar busca do histórico",
+                                        tint = TextSecondary
+                                    )
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = EmeraldPrimary,
+                            unfocusedBorderColor = ObsidianOutline,
+                            focusedContainerColor = ObsidianSurface,
+                            unfocusedContainerColor = ObsidianSurface,
+                            focusedTextColor = TextPrimary,
+                            unfocusedTextColor = TextPrimary,
+                            cursorColor = EmeraldBright
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("history_search_input")
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = historyFilter == "ALL",
+                            onClick = { historyFilter = "ALL" },
+                            label = { Text("Todos (${metrics.contributions.size})", maxLines = 1) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
+                                selectedLabelColor = EmeraldBright,
+                                containerColor = ObsidianSurface,
+                                labelColor = TextSecondary
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = historyFilter == "ALL",
+                                borderColor = ObsidianOutline,
+                                selectedBorderColor = EmeraldPrimary
+                            ),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("history_filter_all")
+                        )
+                        if (mpCount > 0) {
+                            FilterChip(
+                                selected = historyFilter == "MP",
+                                onClick = { historyFilter = "MP" },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Filled.Verified,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                },
+                                label = { Text("Pago via MP ($mpCount)", maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = EmeraldPrimary.copy(alpha = 0.22f),
+                                    selectedLabelColor = EmeraldBright,
+                                    selectedLeadingIconColor = EmeraldBright,
+                                    containerColor = ObsidianSurface,
+                                    labelColor = TextSecondary,
+                                    iconColor = EmeraldBright
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = historyFilter == "MP",
+                                    borderColor = ObsidianOutline,
+                                    selectedBorderColor = EmeraldPrimary
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("history_filter_mp")
+                            )
+                        }
+                        presentCategories.forEach { cat ->
+                            val selected = historyFilter == cat.name
+                            FilterChip(
+                                selected = selected,
+                                onClick = { historyFilter = cat.name },
+                                label = { Text(cat.shortName, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = categoryColor(cat).copy(alpha = 0.22f),
+                                    selectedLabelColor = categoryColor(cat),
+                                    containerColor = ObsidianSurface,
+                                    labelColor = TextSecondary
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = selected,
+                                    borderColor = ObsidianOutline,
+                                    selectedBorderColor = categoryColor(cat)
+                                ),
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("history_filter_${cat.name.lowercase()}")
+                            )
+                        }
+                    }
+
+                    if (hasActiveHistoryFilter) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${filteredContributions.size} ${if (filteredContributions.size == 1) "item" else "itens"} • Total ${if (metrics.profile.hideBalances) "R$ •••••" else FormatUtils.formatBrl(filteredTotalCents)}",
+                                fontFamily = JetBrainsMonoFamily,
+                                fontSize = 11.sp,
+                                color = EmeraldBright
+                            )
+                            TextButton(
+                                onClick = {
+                                    historyQuery = ""
+                                    historyFilter = "ALL"
+                                },
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("history_reset_filters_button")
+                            ) {
+                                Text("Limpar filtros", color = EmeraldBright)
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -334,9 +548,35 @@ fun OverviewScreen(
                     }
                 }
             }
+        } else if (filteredContributions.isEmpty()) {
+            item {
+                Surface(
+                    shape = MaterialTheme.shapes.large,
+                    color = ObsidianSurface,
+                    border = BorderStroke(1.dp, ObsidianOutline),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "Nenhum aporte encontrado",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "Tente outro termo de busca ou limpe os filtros ativos.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    }
+                }
+            }
         } else {
             items(
-                items = metrics.contributions,
+                items = filteredContributions,
                 key = { it.id.ifBlank { "${it.investedDateMillis}_${it.amountCents}" } }
             ) { item ->
                 ContributionRowCard(
@@ -344,7 +584,10 @@ fun OverviewScreen(
                     hideBalances = metrics.profile.hideBalances,
                     showPendingSync = !syncStatus.isOnline && syncStatus.hasPendingWrites,
                     onEdit = { onEditContribution(item) },
-                    onDelete = { onDeleteContribution(item) }
+                    onDelete = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onDeleteContribution(item)
+                    }
                 )
             }
         }
@@ -472,6 +715,32 @@ private fun ContributionRowCard(
                             color = if (phase == GoalPhase.META_2027) GoldBright else EmeraldBright,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
+                    }
+                    if (contribution.note.contains("Pago via MP", ignoreCase = true)) {
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = EmeraldPrimary.copy(alpha = 0.18f),
+                            border = BorderStroke(1.dp, EmeraldBright.copy(alpha = 0.45f))
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.Verified,
+                                    contentDescription = "Pago via Mercado Pago",
+                                    tint = EmeraldBright,
+                                    modifier = Modifier.size(11.dp)
+                                )
+                                Text(
+                                    text = "Pago via MP",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 10.sp,
+                                    color = EmeraldBright
+                                )
+                            }
+                        }
                     }
                     if (showPendingSync) {
                         Icon(

@@ -17,13 +17,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -31,9 +34,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,6 +58,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -79,6 +86,12 @@ import java.util.Calendar
 private enum class CalendarMode(val label: String) {
     PROGRESSIVE_141("1 a 141"),
     MONTHLY_FLEX("Mensal Flexível")
+}
+
+private enum class DepositStatusFilter(val label: String) {
+    ALL("Todos"),
+    PENDING("Pendentes"),
+    DONE("Feitos")
 }
 
 private data class DepositBucket(
@@ -274,16 +287,35 @@ private fun Progressive141CalendarContent(
         list
     }
 
-    var selectedBucketIndex by rememberSaveable {
-        val initialIdx = if (nextSuggested != null) {
+    var statusFilter by rememberSaveable { mutableStateOf(DepositStatusFilter.ALL) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+
+    val nextBucketIndex = remember(nextSuggested, buckets) {
+        if (nextSuggested != null) {
             buckets.indexOfFirst { nextSuggested in it.start..it.end }.coerceAtLeast(0)
         } else {
             0
         }
-        mutableIntStateOf(initialIdx)
+    }
+
+    var selectedBucketIndex by rememberSaveable {
+        mutableIntStateOf(nextBucketIndex)
     }
     val safeBucketIndex = selectedBucketIndex.coerceIn(0, (buckets.size - 1).coerceAtLeast(0))
     val activeBucket = buckets[safeBucketIndex]
+    val isFilteringAcrossAll = searchQuery.isNotBlank() || statusFilter != DepositStatusFilter.ALL
+    val filteredNumbers = remember(activeBucket, completedSet, statusFilter, searchQuery, isFilteringAcrossAll) {
+        val base = if (isFilteringAcrossAll) (1..maxNumber).toList() else (activeBucket.start..activeBucket.end).toList()
+        base.filter { num ->
+            val matchesStatus = when (statusFilter) {
+                DepositStatusFilter.ALL -> true
+                DepositStatusFilter.PENDING -> num !in completedSet
+                DepositStatusFilter.DONE -> num in completedSet
+            }
+            val matchesQuery = searchQuery.isBlank() || num.toString().contains(searchQuery)
+            matchesStatus && matchesQuery
+        }
+    }
 
     Text(
         text = "Cada número de 1 a 141 é um depósito em reais (1 + 2 + 3... = R$ 10.011). Ao marcar um valor, ele soma automaticamente aos seus investimentos.",
@@ -350,28 +382,59 @@ private fun Progressive141CalendarContent(
     }
 
     if (nextSuggested != null) {
-        Button(
-            onClick = { onToggleDeposit(nextSuggested) },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (nextSuggested <= 100) EmeraldPrimary else GoldSecondary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("deposit_next_suggested_button")
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Filled.AddTask,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Marcar próximo depósito: R$ $nextSuggested",
-                style = MaterialTheme.typography.labelLarge
-            )
+            Button(
+                onClick = {
+                    val afterNext = (1..maxNumber).firstOrNull { it != nextSuggested && it !in completedSet }
+                    onToggleDeposit(nextSuggested)
+                    if (afterNext != null && !isFilteringAcrossAll) {
+                        val targetBucket = buckets.indexOfFirst { afterNext in it.start..it.end }
+                        if (targetBucket >= 0) selectedBucketIndex = targetBucket
+                    }
+                },
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (nextSuggested <= 100) EmeraldPrimary else GoldSecondary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 48.dp)
+                    .testTag("deposit_next_suggested_button")
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.AddTask,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Marcar próximo depósito: R$ $nextSuggested",
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!isFilteringAcrossAll && nextBucketIndex != safeBucketIndex) {
+                OutlinedButton(
+                    onClick = { selectedBucketIndex = nextBucketIndex },
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, if (nextSuggested <= 100) EmeraldPrimary else GoldSecondary),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("deposit_jump_next_button")
+                ) {
+                    Text(
+                        text = "Ver",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (nextSuggested <= 100) EmeraldBright else GoldBright
+                    )
+                }
+            }
         }
     } else {
         Surface(
@@ -389,29 +452,36 @@ private fun Progressive141CalendarContent(
         }
     }
 
-    // Range bucket selector
+    // Status filter chips (Todos / Pendentes / Feitos)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        buckets.forEachIndexed { index, bucket ->
-            val selected = index == safeBucketIndex
-            val doneInBucket = (bucket.start..bucket.end).count { it in completedSet }
-            val totalInBucket = bucket.end - bucket.start + 1
+        DepositStatusFilter.entries.forEach { filter ->
+            val selected = statusFilter == filter
+            val count = when (filter) {
+                DepositStatusFilter.ALL -> maxNumber
+                DepositStatusFilter.PENDING -> maxNumber - completedSet.size
+                DepositStatusFilter.DONE -> completedSet.size
+            }
             FilterChip(
                 selected = selected,
-                onClick = { selectedBucketIndex = index },
+                onClick = { statusFilter = filter },
                 label = {
                     Text(
-                        text = "${bucket.start}–${bucket.end} ($doneInBucket/$totalInBucket)",
-                        fontFamily = JetBrainsMonoFamily
+                        text = "${filter.label} ($count)",
+                        maxLines = 1
                     )
                 },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
-                    selectedLabelColor = EmeraldBright,
+                    selectedContainerColor = if (filter == DepositStatusFilter.PENDING) {
+                        GoldSecondary.copy(alpha = 0.22f)
+                    } else {
+                        EmeraldPrimary.copy(alpha = 0.2f)
+                    },
+                    selectedLabelColor = if (filter == DepositStatusFilter.PENDING) GoldBright else EmeraldBright,
                     containerColor = ObsidianSurfaceVariant,
                     labelColor = TextSecondary
                 ),
@@ -419,39 +489,179 @@ private fun Progressive141CalendarContent(
                     enabled = true,
                     selected = selected,
                     borderColor = ObsidianOutline,
-                    selectedBorderColor = EmeraldPrimary
+                    selectedBorderColor = if (filter == DepositStatusFilter.PENDING) GoldSecondary else EmeraldPrimary
                 ),
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag("deposit_bucket_${bucket.start}_${bucket.end}")
+                    .testTag("deposit_filter_${filter.name.lowercase()}")
             )
         }
     }
 
-    // 5-column grid of deposit numbers
-    val rows = remember(activeBucket) {
-        (activeBucket.start..activeBucket.end).toList().chunked(5)
-    }
-    Column(
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        rows.forEach { rowValues ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                rowValues.forEach { number ->
-                    DepositNumberCell(
-                        number = number,
-                        isChecked = number in completedSet,
-                        isPhaseOne = number <= 100,
-                        onClick = { onToggleDeposit(number) },
-                        modifier = Modifier.weight(1f)
+    // Numeric search input
+    OutlinedTextField(
+        value = searchQuery,
+        onValueChange = { raw ->
+            searchQuery = raw.filter { it.isDigit() }.take(3)
+        },
+        placeholder = { Text("Buscar valor (ex: 42)", color = TextMuted) },
+        leadingIcon = {
+            Icon(
+                imageVector = Icons.Filled.Search,
+                contentDescription = "Buscar depósito",
+                tint = TextSecondary
+            )
+        },
+        trailingIcon = {
+            if (searchQuery.isNotBlank()) {
+                IconButton(
+                    onClick = { searchQuery = "" },
+                    modifier = Modifier.testTag("deposit_search_clear")
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = "Limpar busca",
+                        tint = TextSecondary
                     )
                 }
-                repeat(5 - rowValues.size) {
-                    Spacer(modifier = Modifier.weight(1f))
+            }
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        shape = RoundedCornerShape(12.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = EmeraldPrimary,
+            unfocusedBorderColor = ObsidianOutline,
+            focusedContainerColor = ObsidianSurfaceVariant,
+            unfocusedContainerColor = ObsidianSurfaceVariant,
+            focusedTextColor = TextPrimary,
+            unfocusedTextColor = TextPrimary,
+            cursorColor = EmeraldBright
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("deposit_search_input")
+    )
+
+    // Range bucket selector (shown when browsing the full 1-141 sequence)
+    if (!isFilteringAcrossAll) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            buckets.forEachIndexed { index, bucket ->
+                val selected = index == safeBucketIndex
+                val doneInBucket = (bucket.start..bucket.end).count { it in completedSet }
+                val totalInBucket = bucket.end - bucket.start + 1
+                FilterChip(
+                    selected = selected,
+                    onClick = { selectedBucketIndex = index },
+                    label = {
+                        Text(
+                            text = "${bucket.start}–${bucket.end} ($doneInBucket/$totalInBucket)",
+                            fontFamily = JetBrainsMonoFamily
+                        )
+                    },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = EmeraldPrimary.copy(alpha = 0.2f),
+                        selectedLabelColor = EmeraldBright,
+                        containerColor = ObsidianSurfaceVariant,
+                        labelColor = TextSecondary
+                    ),
+                    border = FilterChipDefaults.filterChipBorder(
+                        enabled = true,
+                        selected = selected,
+                        borderColor = ObsidianOutline,
+                        selectedBorderColor = EmeraldPrimary
+                    ),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag("deposit_bucket_${bucket.start}_${bucket.end}")
+                )
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = if (filteredNumbers.size == 1) {
+                    "Mostrando 1 depósito"
+                } else {
+                    "Mostrando ${filteredNumbers.size} depósitos"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+            TextButton(
+                onClick = {
+                    statusFilter = DepositStatusFilter.ALL
+                    searchQuery = ""
+                },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag("deposit_reset_filters_button")
+            ) {
+                Text("Limpar filtros", color = EmeraldBright)
+            }
+        }
+    }
+
+    // 5-column grid of deposit numbers
+    if (filteredNumbers.isEmpty()) {
+        Surface(
+            shape = RoundedCornerShape(12.dp),
+            color = ObsidianSurfaceVariant,
+            border = BorderStroke(1.dp, ObsidianOutline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Nenhum depósito encontrado",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Tente outro valor ou limpe os filtros ativos.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+            }
+        }
+    } else {
+        val rows = remember(filteredNumbers) {
+            filteredNumbers.chunked(5)
+        }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            rows.forEach { rowValues ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    rowValues.forEach { number ->
+                        DepositNumberCell(
+                            number = number,
+                            isChecked = number in completedSet,
+                            isPhaseOne = number <= 100,
+                            isNextSuggested = number == nextSuggested,
+                            onClick = { onToggleDeposit(number) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    repeat(5 - rowValues.size) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -463,34 +673,41 @@ private fun DepositNumberCell(
     number: Int,
     isChecked: Boolean,
     isPhaseOne: Boolean,
+    isNextSuggested: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val containerColor = when {
         isChecked && isPhaseOne -> EmeraldContainer
         isChecked -> GoldContainer
+        isNextSuggested && isPhaseOne -> EmeraldPrimary.copy(alpha = 0.14f)
+        isNextSuggested -> GoldSecondary.copy(alpha = 0.14f)
         else -> ObsidianSurfaceVariant
     }
     val borderColor = when {
         isChecked && isPhaseOne -> EmeraldPrimary
         isChecked -> GoldSecondary
+        isNextSuggested && isPhaseOne -> EmeraldBright
+        isNextSuggested -> GoldBright
         else -> ObsidianOutline
     }
     val textColor = when {
         isChecked && isPhaseOne -> EmeraldBright
         isChecked -> GoldBright
+        isNextSuggested && isPhaseOne -> EmeraldBright
+        isNextSuggested -> GoldBright
         else -> TextPrimary
     }
-    val statusDescription = if (isChecked) {
-        "Depósito de $number reais concluído, toque para desmarcar"
-    } else {
-        "Depósito de $number reais pendente, toque para marcar"
+    val statusDescription = when {
+        isChecked -> "Depósito de $number reais concluído, toque para desmarcar"
+        isNextSuggested -> "Próximo depósito sugerido de $number reais, toque para marcar"
+        else -> "Depósito de $number reais pendente, toque para marcar"
     }
 
     Surface(
         shape = RoundedCornerShape(10.dp),
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor),
+        border = BorderStroke(if (isNextSuggested && !isChecked) 1.5.dp else 1.dp, borderColor),
         modifier = modifier
             .height(48.dp)
             .clip(RoundedCornerShape(10.dp))
@@ -523,16 +740,21 @@ private fun DepositNumberCell(
                     Text(
                         text = "$number",
                         fontFamily = JetBrainsMonoFamily,
-                        fontWeight = if (isChecked) FontWeight.Bold else FontWeight.Medium,
+                        fontWeight = if (isChecked || isNextSuggested) FontWeight.Bold else FontWeight.Medium,
                         fontSize = 13.sp,
                         color = textColor,
                         maxLines = 1
                     )
                 }
                 Text(
-                    text = "R$",
+                    text = if (isNextSuggested && !isChecked) "Próx." else "R$",
                     fontSize = 9.sp,
-                    color = if (isChecked) textColor.copy(alpha = 0.85f) else TextMuted,
+                    fontWeight = if (isNextSuggested && !isChecked) FontWeight.SemiBold else FontWeight.Normal,
+                    color = when {
+                        isNextSuggested && !isChecked -> textColor
+                        isChecked -> textColor.copy(alpha = 0.85f)
+                        else -> TextMuted
+                    },
                     lineHeight = 10.sp
                 )
             }

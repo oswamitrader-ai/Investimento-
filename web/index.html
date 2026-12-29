@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0A0E12" />
+  <meta name="description" content="Meta 10K — Planejador visual de investimentos com fases dinâmicas, calendário 1 a 141, plano mensal flexível e simulador de juros compostos." />
+  <title>Meta 10K — Metas visuais e constância</title>
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Navegação principal">
+      <div class="brand">
+        <img src="/icon.svg" alt="Meta 10K" />
+        <div>
+          <div class="brand-name">Meta 10K</div>
+          <div class="brand-sub">Versão Web • Local</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" id="sidebarNav"></nav>
+
+      <div class="sidebar-footer" id="sidebarSyncBox">
+        <div style="font-size:0.78rem;color:var(--text);font-weight:600">
+          <span class="status-dot" id="syncStatusDot"></span><span id="syncStatusText">Salvo neste navegador</span>
+        </div>
+        <div id="syncStatusSub" style="font-size:0.72rem;color:var(--text-secondary);line-height:1.4">
+          Conecte sua conta Google para sincronizar com o app Android.
+        </div>
+        <button class="btn btn-sm btn-outline-emerald btn-block" id="sidebarAuthBtn">Conectar Google</button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <img src="/icon.svg" alt="Meta 10K" class="mobile-brand-logo" />
+          <div style="min-width:0">
+            <h1 class="page-title" id="topbarTitle">Meta 10K</h1>
+            <div class="page-subtitle" id="topbarSubtitle">Metas visuais e constância</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="togglePrivacyBtn" title="Ocultar/mostrar valores" aria-label="Ocultar ou mostrar valores"></button>
+          <button class="icon-btn" id="openSettingsTopBtn" title="Abrir configurações" aria-label="Abrir configurações"></button>
+        </div>
+      </header>
+
+      <main class="content" id="appContent"></main>
+    </div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" id="fabAddBtn" aria-label="Registrar novo aporte">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+    <span>Novo Aporte</span>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Navegação inferior"></nav>
+
+  <!-- Contribution Modal -->
+  <div class="modal-backdrop hidden" id="contribModal" role="dialog" aria-modal="true" aria-labelledby="contribModalTitle">
+    <div class="modal">
+      <div class="card-header">
+        <h2 class="card-title" id="contribModalTitle">Novo Aporte</h2>
+        <button class="icon-btn" id="closeContribModal" aria-label="Fechar">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="contribForm" style="display:flex;flex-direction:column;gap:12px">
+        <div class="input-row">
+          <div class="field">
+            <label for="contribAmount">Valor (R$)</label>
+            <input class="input mono" id="contribAmount" type="text" inputmode="decimal" placeholder="Ex: 250,00" required />
+          </div>
+          <div class="field">
+            <label for="contribDate">Data</label>
+            <input class="input mono" id="contribDate" type="date" required />
+          </div>
+        </div>
+        <div class="input-row">
+          <div class="field">
+            <label for="contribCategory">Categoria</label>
+            <select class="select" id="contribCategory"></select>
+          </div>
+          <div class="field">
+            <label for="contribPhase">Etapa</label>
+            <select class="select" id="contribPhase">
+              <option value="BASE_5K">Fase 1 (F1)</option>
+              <option value="META_2027">Fase 2+ (F2+)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="contribNote">Observação (opcional)</label>
+          <input class="input" id="contribNote" type="text" maxlength="120" placeholder="Ex: Aporte do salário, dividendos..." />
+        </div>
+        <div id="contribError" class="error-box" style="display:none"></div>
+        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
+          <button type="button" class="btn btn-outline" id="cancelContribBtn">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="saveContribBtn">Salvar Aporte</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Mercado Pago Checkout Modal -->
+  <div class="modal-backdrop hidden" id="checkoutModal" role="dialog" aria-modal="true" aria-labelledby="checkoutModalTitle">
+    <div class="modal checkout-modal">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title" id="checkoutModalTitle">Finalizar Aporte</h2>
+          <p class="card-sub">Checkout integrado Mercado Pago</p>
+        </div>
+        <button class="icon-btn" id="closeCheckoutModal" aria-label="Fechar checkout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="checkoutModalBody" style="display:flex;flex-direction:column;gap:12px"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

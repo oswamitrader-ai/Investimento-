@@ -1,6 +1,8 @@
 package com.example
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -23,6 +25,8 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Dashboard
@@ -38,8 +42,10 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -69,6 +75,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.launch
 import com.example.auth.AuthScreen
 import com.example.auth.signOut
 import com.example.data.Contribution
@@ -78,6 +85,7 @@ import com.example.data.GoalPhase
 import com.example.data.InvestmentRepository
 import com.example.data.LocalInvestmentRepository
 import com.example.data.NetworkMonitor
+import com.example.data.PendingContributionDraft
 import com.example.data.SyncStatus
 import com.example.data.UiState
 import com.example.data.configureAppCheck
@@ -88,6 +96,7 @@ import com.example.ui.ChartsScreen
 import com.example.ui.GoalsAndSettingsScreen
 import com.example.ui.MainViewModel
 import com.example.ui.MentorAiScreen
+import com.example.ui.MercadoPagoCheckoutScreen
 import com.example.ui.OverviewScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.SyncStatusPill
@@ -103,6 +112,9 @@ import com.example.ui.theme.TextSecondary
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class AppTab(
     val labelRes: Int,
@@ -117,11 +129,15 @@ enum class AppTab(
 }
 
 class MainActivity : ComponentActivity() {
+    private val _checkoutReturnUri = MutableStateFlow<Uri?>(null)
+    private val checkoutReturnUri: StateFlow<Uri?> = _checkoutReturnUri.asStateFlow()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         // Configure App Check with launch intent before any Compose UI, ViewModels, or Firebase calls
         configureAppCheck(this, intent)
+        captureCheckoutDeepLink(intent)
 
         DailyReminderScheduler.ensureNotificationChannel(this)
         if (ReminderPreferences.isEnabled(this)) {
@@ -144,15 +160,38 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppContent()
+                    val pendingDeepLink by checkoutReturnUri.collectAsStateWithLifecycle()
+                    AppContent(
+                        checkoutReturnUri = pendingDeepLink,
+                        onConsumeCheckoutReturnUri = { _checkoutReturnUri.value = null }
+                    )
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        captureCheckoutDeepLink(intent)
+    }
+
+    private fun captureCheckoutDeepLink(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme.equals("meta10k", ignoreCase = true) &&
+            uri.host.equals("checkout", ignoreCase = true) &&
+            (uri.path.orEmpty().startsWith("/retorno"))
+        ) {
+            _checkoutReturnUri.value = uri
         }
     }
 }
 
 @Composable
-fun AppContent() {
+fun AppContent(
+    checkoutReturnUri: Uri? = null,
+    onConsumeCheckoutReturnUri: () -> Unit = {}
+) {
     var currentUser by remember { mutableStateOf(Firebase.auth.currentUser) }
     var testModeActive by rememberSaveable { mutableStateOf(false) }
 
@@ -172,6 +211,8 @@ fun AppContent() {
                     sessionKey = user.uid,
                     isLocalTestMode = false,
                     userEmail = user.email,
+                    checkoutReturnUri = checkoutReturnUri,
+                    onConsumeCheckoutReturnUri = onConsumeCheckoutReturnUri,
                     onExitToWelcome = { testModeActive = false },
                     onGoogleConnected = { currentUser = Firebase.auth.currentUser }
                 )
@@ -183,6 +224,8 @@ fun AppContent() {
                     sessionKey = LocalInvestmentRepository.LOCAL_TEST_USER_ID,
                     isLocalTestMode = true,
                     userEmail = null,
+                    checkoutReturnUri = checkoutReturnUri,
+                    onConsumeCheckoutReturnUri = onConsumeCheckoutReturnUri,
                     onExitToWelcome = { testModeActive = false },
                     onGoogleConnected = { currentUser = Firebase.auth.currentUser }
                 )
@@ -204,6 +247,8 @@ private fun AuthenticatedAppShell(
     sessionKey: String,
     isLocalTestMode: Boolean,
     userEmail: String?,
+    checkoutReturnUri: Uri?,
+    onConsumeCheckoutReturnUri: () -> Unit,
     onExitToWelcome: () -> Unit,
     onGoogleConnected: () -> Unit
 ) {
@@ -243,6 +288,7 @@ private fun AuthenticatedAppShell(
     val aiState by viewModel.aiState.collectAsStateWithLifecycle()
     val aiReportState by viewModel.aiReportState.collectAsStateWithLifecycle()
     val chatState by viewModel.chatState.collectAsStateWithLifecycle()
+    val checkoutState by viewModel.checkoutState.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
@@ -254,8 +300,36 @@ private fun AuthenticatedAppShell(
     var currentTab by rememberSaveable { mutableStateOf(AppTab.OVERVIEW) }
     var showAddSheet by remember { mutableStateOf(false) }
     var editingContribution by remember { mutableStateOf<Contribution?>(null) }
+    var pendingCheckoutDraft by remember { mutableStateOf<PendingContributionDraft?>(null) }
 
-    BackHandler(enabled = currentTab != AppTab.OVERVIEW) {
+    LaunchedEffect(checkoutReturnUri, viewModel) {
+        val uri = checkoutReturnUri ?: return@LaunchedEffect
+        val rawPaymentId = uri.getQueryParameter("payment_id")
+            ?: uri.getQueryParameter("collection_id")
+            ?: ""
+        val safePaymentId = rawPaymentId.filter(Char::isDigit).take(30)
+        val statusParam = uri.getQueryParameter("status")
+            ?: uri.getQueryParameter("collection_status")
+            ?: ""
+        val restoredDraft = pendingCheckoutDraft ?: viewModel.loadPendingCheckoutDraft()
+        if (restoredDraft != null) {
+            pendingCheckoutDraft = restoredDraft
+            if (safePaymentId.isNotBlank()) {
+                viewModel.checkMercadoPagoPaymentStatus(
+                    draft = restoredDraft,
+                    paymentId = safePaymentId,
+                    methodLabel = "Pagamento Online"
+                )
+            } else if (statusParam.isNotBlank()) {
+                snackbarHostState.showSnackbar("Retorno do Mercado Pago recebido (status: $statusParam).")
+            }
+        } else if (safePaymentId.isNotBlank()) {
+            snackbarHostState.showSnackbar("Retorno recebido (#$safePaymentId), mas não há rascunho pendente.")
+        }
+        onConsumeCheckoutReturnUri()
+    }
+
+    BackHandler(enabled = currentTab != AppTab.OVERVIEW && pendingCheckoutDraft == null) {
         currentTab = AppTab.OVERVIEW
     }
 
@@ -264,6 +338,7 @@ private fun AuthenticatedAppShell(
         contentWindowInsets = WindowInsets.safeDrawing,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
+            if (pendingCheckoutDraft != null) return@Scaffold
             val investorName = (dashboardState as? UiState.Success)?.data?.profile?.investorName.orEmpty().trim()
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -295,11 +370,25 @@ private fun AuthenticatedAppShell(
                     }
                 },
                 actions = {
+                    val hideBalances = (dashboardState as? UiState.Success)?.data?.profile?.hideBalances == true
                     if (!isLocalTestMode) {
-                        Box(modifier = Modifier.padding(end = 4.dp)) {
+                        Box(modifier = Modifier.padding(end = 2.dp)) {
                             SyncStatusPill(
                                 syncStatus = syncStatus,
                                 isLocalTestMode = false
+                            )
+                        }
+                    }
+                    if (dashboardState is UiState.Success) {
+                        IconButton(
+                            onClick = { viewModel.toggleHideBalances() },
+                            modifier = Modifier.testTag("top_bar_privacy_button")
+                        ) {
+                            Icon(
+                                imageVector = if (hideBalances) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = if (hideBalances) "Mostrar valores" else "Ocultar valores",
+                                tint = if (hideBalances) com.example.ui.theme.EmeraldBright else TextSecondary,
+                                modifier = Modifier.size(21.dp)
                             )
                         }
                     }
@@ -320,7 +409,7 @@ private fun AuthenticatedAppShell(
             )
         },
         floatingActionButton = {
-            if (currentTab == AppTab.OVERVIEW || currentTab == AppTab.CHARTS) {
+            if (pendingCheckoutDraft == null && (currentTab == AppTab.OVERVIEW || currentTab == AppTab.CHARTS)) {
                 FloatingActionButton(
                     onClick = {
                         editingContribution = null
@@ -338,6 +427,7 @@ private fun AuthenticatedAppShell(
             }
         },
         bottomBar = {
+            if (pendingCheckoutDraft != null) return@Scaffold
             NavigationBar(
                 containerColor = ObsidianSurface,
                 tonalElevation = 0.dp
@@ -442,7 +532,18 @@ private fun AuthenticatedAppShell(
                                     showAddSheet = true
                                 },
                                 onDeleteContribution = { item ->
-                                    viewModel.deleteContribution(item.id)
+                                    viewModel.deleteContribution(item.id, emitFeedback = false)
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = "Aporte removido.",
+                                            actionLabel = "Desfazer",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            viewModel.restoreContribution(item)
+                                        }
+                                    }
                                 },
                                 onOpenMentorTab = {
                                     currentTab = AppTab.MENTOR
@@ -533,9 +634,10 @@ private fun AuthenticatedAppShell(
                                 profile = metrics.profile,
                                 isLocalTestMode = isLocalTestMode,
                                 userEmail = userEmail,
-                                onSaveInvestorSettings = { name, invProf, defCat, enabledCats, customAssets, hide, remEnabled, remHour, remMin, feedback ->
+                                onSaveInvestorSettings = { name, email, invProf, defCat, enabledCats, customAssets, hide, remEnabled, remHour, remMin, feedback ->
                                     viewModel.updateInvestorSettings(
                                         investorName = name,
+                                        payerEmail = email,
                                         investorProfile = invProf,
                                         defaultCategory = defCat,
                                         enabledCategories = enabledCats,
@@ -592,7 +694,9 @@ private fun AuthenticatedAppShell(
                                         investedDateMillis = dateMillis
                                     )
                                 } else {
-                                    viewModel.addContribution(
+                                    // Open Mercado Pago checkout screen for new contributions
+                                    viewModel.resetCheckoutState()
+                                    pendingCheckoutDraft = PendingContributionDraft(
                                         amountCents = amountCents,
                                         category = category,
                                         phase = phase,
@@ -602,6 +706,57 @@ private fun AuthenticatedAppShell(
                                 }
                                 showAddSheet = false
                                 editingContribution = null
+                            }
+                        )
+                    }
+
+                    val activeDraft = pendingCheckoutDraft
+                    if (activeDraft != null) {
+                        MercadoPagoCheckoutScreen(
+                            draft = activeDraft,
+                            configMode = viewModel.mercadoPagoConfigMode,
+                            isSandbox = viewModel.mercadoPagoIsSandbox,
+                            defaultEmail = metrics.profile.payerEmail.ifBlank { userEmail.orEmpty() },
+                            checkoutState = checkoutState,
+                            onGeneratePix = { payerEmail ->
+                                viewModel.startMercadoPagoPix(
+                                    draft = activeDraft,
+                                    payerEmail = payerEmail,
+                                    investorName = metrics.profile.investorName
+                                )
+                            },
+                            onGenerateCheckoutPro = { payerEmail ->
+                                viewModel.startMercadoPagoCheckoutPro(
+                                    draft = activeDraft,
+                                    payerEmail = payerEmail
+                                )
+                            },
+                            onCheckPaymentStatus = { paymentId, methodLabel ->
+                                viewModel.checkMercadoPagoPaymentStatus(
+                                    draft = activeDraft,
+                                    paymentId = paymentId,
+                                    methodLabel = methodLabel
+                                )
+                            },
+                            onRegisterManually = {
+                                viewModel.addContribution(
+                                    amountCents = activeDraft.amountCents,
+                                    category = activeDraft.category,
+                                    phase = activeDraft.phase,
+                                    note = activeDraft.note,
+                                    investedDateMillis = activeDraft.investedDateMillis
+                                )
+                                viewModel.clearPendingCheckoutDraft()
+                                viewModel.resetCheckoutState()
+                                pendingCheckoutDraft = null
+                            },
+                            onShowMessage = { msg ->
+                                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                            },
+                            onBack = {
+                                viewModel.clearPendingCheckoutDraft()
+                                viewModel.resetCheckoutState()
+                                pendingCheckoutDraft = null
                             }
                         )
                     }

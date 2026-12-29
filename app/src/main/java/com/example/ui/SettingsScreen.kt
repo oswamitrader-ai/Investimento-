@@ -75,6 +75,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
@@ -106,6 +107,7 @@ fun SettingsScreen(
     userEmail: String?,
     onSaveInvestorSettings: (
         investorName: String,
+        payerEmail: String,
         investorProfile: InvestorProfile,
         defaultCategory: AssetCategory,
         enabledCategories: List<AssetCategory>,
@@ -131,6 +133,9 @@ fun SettingsScreen(
 
     var investorName by remember(profile.investorName) {
         mutableStateOf(profile.investorName)
+    }
+    var payerEmail by remember(profile.payerEmail, userEmail) {
+        mutableStateOf(profile.payerEmail.ifBlank { userEmail.orEmpty() })
     }
     var selectedProfile by remember(profile.investorProfile) {
         mutableStateOf(profile.safeInvestorProfile())
@@ -161,6 +166,7 @@ fun SettingsScreen(
 
     fun persistSettings(
         name: String = investorName,
+        email: String = payerEmail,
         invProfile: InvestorProfile = selectedProfile,
         defCat: AssetCategory = defaultCategory,
         enabledCats: List<AssetCategory> = enabledCategories,
@@ -173,6 +179,7 @@ fun SettingsScreen(
     ) {
         onSaveInvestorSettings(
             name,
+            email,
             invProfile,
             defCat,
             enabledCats,
@@ -327,6 +334,37 @@ fun SettingsScreen(
                             .testTag("settings_investor_name_input")
                     )
 
+                    OutlinedTextField(
+                        value = payerEmail,
+                        onValueChange = { if (it.length <= 120) payerEmail = it },
+                        label = { Text("E-mail do pagador (Pix / Mercado Pago)") },
+                        placeholder = { Text("voce@exemplo.com") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Email,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                persistSettings(
+                                    name = investorName,
+                                    email = payerEmail,
+                                    feedback = "Nome e e-mail salvos!"
+                                )
+                            }
+                        ),
+                        supportingText = {
+                            Text(
+                                text = "Usado automaticamente ao gerar cobranças Pix no checkout.",
+                                color = TextMuted
+                            )
+                        },
+                        colors = settingsTextFieldColors(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_payer_email_input")
+                    )
+
                     Text(
                         text = "Perfil de investidor (usado pelo Mentor IA)",
                         style = MaterialTheme.typography.labelMedium,
@@ -385,8 +423,9 @@ fun SettingsScreen(
                         onClick = {
                             persistSettings(
                                 name = investorName,
+                                email = payerEmail,
                                 invProfile = selectedProfile,
-                                feedback = "Nome e perfil salvos!"
+                                feedback = "Nome, e-mail e perfil salvos!"
                             )
                         },
                         shape = RoundedCornerShape(14.dp),
@@ -400,7 +439,7 @@ fun SettingsScreen(
                             .testTag("settings_save_profile_button")
                     ) {
                         Text(
-                            text = "Salvar Nome e Perfil",
+                            text = "Salvar Nome, E-mail e Perfil",
                             style = MaterialTheme.typography.labelLarge
                         )
                     }
