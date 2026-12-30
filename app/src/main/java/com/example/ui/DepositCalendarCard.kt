@@ -389,12 +389,7 @@ private fun Progressive141CalendarContent(
         ) {
             Button(
                 onClick = {
-                    val afterNext = (1..maxNumber).firstOrNull { it != nextSuggested && it !in completedSet }
                     onToggleDeposit(nextSuggested)
-                    if (afterNext != null && !isFilteringAcrossAll) {
-                        val targetBucket = buckets.indexOfFirst { afterNext in it.start..it.end }
-                        if (targetBucket >= 0) selectedBucketIndex = targetBucket
-                    }
                 },
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(
@@ -413,7 +408,7 @@ private fun Progressive141CalendarContent(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Marcar próximo depósito: R$ $nextSuggested",
+                    text = "Depositar próximo: R$ $nextSuggested",
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

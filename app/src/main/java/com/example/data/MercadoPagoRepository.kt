@@ -14,8 +14,8 @@ import java.net.URL
 import java.util.UUID
 
 enum class CheckoutPaymentMethod(val label: String, val subtitle: String) {
-    PIX("Pix Instantâneo", "QR Code e Copia e Cola com aprovação rápida"),
-    CHECKOUT_PRO("Pagamento Online", "Cartão, saldo Mercado Pago ou boleto no checkout")
+    CHECKOUT_PRO("Checkout Pro", "Cartão, Pix, saldo Mercado Pago ou boleto no checkout oficial"),
+    PIX("Pix Instantâneo", "QR Code e Copia e Cola direto na tela")
 }
 
 enum class MercadoPagoConfigMode(val displayLabel: String) {
@@ -29,7 +29,9 @@ data class PendingContributionDraft(
     val category: AssetCategory,
     val phase: GoalPhase,
     val note: String,
-    val investedDateMillis: Long
+    val investedDateMillis: Long,
+    val progressiveDepositNumber: Int? = null,
+    val monthlyPlanKey: String? = null
 )
 
 data class PixPaymentResult(

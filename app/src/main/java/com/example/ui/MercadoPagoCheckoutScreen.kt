@@ -142,7 +142,7 @@ fun MercadoPagoCheckoutScreen(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var selectedMethod by remember { mutableStateOf(CheckoutPaymentMethod.PIX) }
+    var selectedMethod by remember { mutableStateOf(CheckoutPaymentMethod.CHECKOUT_PRO) }
     var payerEmail by remember(defaultEmail) { mutableStateOf(defaultEmail.trim()) }
     var manualPaymentId by remember { mutableStateOf("") }
 
@@ -315,7 +315,7 @@ fun MercadoPagoCheckoutScreen(
                                 },
                                 label = {
                                     Text(
-                                        text = if (method == CheckoutPaymentMethod.PIX) "Pix" else "Online",
+                                        text = if (method == CheckoutPaymentMethod.PIX) "Pix" else "Checkout Pro",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -421,7 +421,7 @@ fun MercadoPagoCheckoutScreen(
                                 text = if (selectedMethod == CheckoutPaymentMethod.PIX) {
                                     "Gerar QR Code Pix"
                                 } else {
-                                    "Gerar Checkout Online"
+                                    "Gerar Checkout Pro"
                                 },
                                 fontWeight = FontWeight.Bold
                             )

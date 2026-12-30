@@ -516,11 +516,13 @@ private fun AuthenticatedAppShell(
                                     syncStatus
                                 },
                                 onQuickAdd = { cents ->
-                                    viewModel.addContribution(
+                                    viewModel.resetCheckoutState()
+                                    pendingCheckoutDraft = PendingContributionDraft(
                                         amountCents = cents,
                                         category = metrics.profile.safeDefaultCategory(),
                                         phase = defaultPhase,
-                                        note = "Aporte rápido"
+                                        note = "Aporte rápido",
+                                        investedDateMillis = System.currentTimeMillis()
                                     )
                                 },
                                 onOpenAddSheet = {
@@ -549,14 +551,29 @@ private fun AuthenticatedAppShell(
                                     currentTab = AppTab.MENTOR
                                 },
                                 onToggleProgressiveDeposit = { number ->
-                                    viewModel.toggleProgressiveDeposit(
-                                        number = number,
-                                        profile = metrics.profile,
-                                        contributions = metrics.contributions
-                                    )
+                                    val depositVal = number.toLong()
+                                    val isCompleted = depositVal in metrics.profile.completedDeposits
+                                    if (isCompleted) {
+                                        viewModel.toggleProgressiveDeposit(
+                                            number = number,
+                                            profile = metrics.profile,
+                                            contributions = metrics.contributions
+                                        )
+                                    } else if (depositVal in 1L..141L) {
+                                        viewModel.resetCheckoutState()
+                                        pendingCheckoutDraft = PendingContributionDraft(
+                                            amountCents = depositVal * 100L,
+                                            category = metrics.profile.safeDefaultCategory(),
+                                            phase = if (number <= 100) GoalPhase.BASE_5K else GoalPhase.META_2027,
+                                            note = "Depósito #$number do calendário",
+                                            investedDateMillis = System.currentTimeMillis(),
+                                            progressiveDepositNumber = number
+                                        )
+                                    }
                                 },
                                 onAddMonthlyDeposit = { monthKey, amountCents ->
-                                    viewModel.addMonthlyCalendarDeposit(
+                                    viewModel.resetCheckoutState()
+                                    pendingCheckoutDraft = viewModel.buildMonthlyDraft(
                                         monthKey = monthKey,
                                         amountCents = amountCents,
                                         profile = metrics.profile
@@ -739,13 +756,7 @@ private fun AuthenticatedAppShell(
                                 )
                             },
                             onRegisterManually = {
-                                viewModel.addContribution(
-                                    amountCents = activeDraft.amountCents,
-                                    category = activeDraft.category,
-                                    phase = activeDraft.phase,
-                                    note = activeDraft.note,
-                                    investedDateMillis = activeDraft.investedDateMillis
-                                )
+                                viewModel.recordManualDraft(activeDraft)
                                 viewModel.clearPendingCheckoutDraft()
                                 viewModel.resetCheckoutState()
                                 pendingCheckoutDraft = null

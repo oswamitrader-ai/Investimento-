@@ -140,7 +140,7 @@ let cloudSyncReady = false;
 const CHECKOUT_DRAFT_KEY = "meta10k_web_pending_checkout_v1";
 const MP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let checkoutDraft = null;
-let checkoutMethod = "PIX";
+let checkoutMethod = "PRO";
 let checkoutMode = "idle"; // idle | loading | pix | pro | approved | error
 let checkoutError = "";
 let checkoutPix = null;
@@ -438,7 +438,7 @@ function refreshDepositGridOnly() {
   bindDepositGridEvents();
 }
 
-function toggleDepositNumber(num, autoJump = false) {
+function toggleDepositNumber(num) {
   const note = `Depósito #${num} do calendário`;
   const exists = state.profile.completedDeposits.includes(num);
   if (exists) {
@@ -450,31 +450,18 @@ function toggleDepositNumber(num, autoJump = false) {
     }
     syncProfileNow();
     showToast(`Depósito R$ ${num} desmarcado.`);
+    render();
   } else {
-    state.profile.completedDeposits = [...state.profile.completedDeposits, num].sort((a, b) => a - b);
-    const item = {
-      id: uid("c"),
+    openCheckoutModal({
       amountCents: num * 100,
       category: state.profile.defaultCategory,
       phase: num <= 100 ? "BASE_5K" : "META_2027",
       note,
       investedDateMillis: Date.now(),
-      monthKey: currentMonthKey()
-    };
-    state.contributions.unshift(item);
-    syncProfileNow();
-    syncCreateContribution(item);
-    showToast(`Depósito R$ ${num} marcado e somado!`);
-    if (autoJump && depositFilter === "all" && !depositSearch && depositRange !== "all") {
-      const completedAfter = new Set(state.profile.completedDeposits);
-      const nextAfter = getNextSuggestedDeposit(completedAfter);
-      if (nextAfter !== null) {
-        const targetRange = DEPOSIT_RANGES.find((r) => r.id !== "all" && nextAfter >= r.min && nextAfter <= r.max);
-        if (targetRange) depositRange = targetRange.id;
-      }
-    }
+      monthKey: currentMonthKey(),
+      progressiveDepositNumber: num
+    });
   }
-  render();
 }
 
 function bindDepositGridEvents() {
@@ -670,7 +657,7 @@ function renderOverview(metrics) {
       ${nextSuggested !== null ? `
         <div class="deposit-next-row">
           <button class="btn ${nextSuggested <= 100 ? "btn-primary" : "btn-gold"}" id="nextSuggestedDepositBtn" data-next-deposit="${nextSuggested}">
-            Marcar próximo depósito: R$ ${nextSuggested}
+            Depositar próximo: R$ ${nextSuggested}
           </button>
           ${!isFilteringAll && depositRange !== "all" && depositRange !== nextRangeObj.id
             ? `<button class="btn btn-outline" id="jumpNextDepositBtn" data-jump-range="${nextRangeObj.id}">Ver</button>`
@@ -1394,19 +1381,14 @@ function bindOverviewEvents() {
       const cents = Number(btn.dataset.quick);
       const metrics = computeMetrics(state);
       const phase = metrics.totalInvestedCents < metrics.phaseOneTargetCents ? "BASE_5K" : "META_2027";
-      const item = {
-        id: uid("c"),
+      openCheckoutModal({
         amountCents: cents,
         category: state.profile.defaultCategory,
         phase,
         note: "Aporte rápido",
         investedDateMillis: Date.now(),
         monthKey: currentMonthKey()
-      };
-      state.contributions.unshift(item);
-      syncCreateContribution(item);
-      showToast(`Aporte de ${formatBrl(cents)} registrado!`);
-      render();
+      });
     };
   });
 
@@ -1476,21 +1458,15 @@ function bindOverviewEvents() {
       const amt = Math.max(100, parseInt(btn.dataset.amt, 10) || state.profile.monthlyGoalCents);
       const metrics = computeMetrics(state);
       const phase = metrics.totalInvestedCents < metrics.phaseOneTargetCents ? "BASE_5K" : "META_2027";
-      state.profile.skippedMonths = state.profile.skippedMonths.filter((m) => m !== mk);
-      const item = {
-        id: uid("c"),
+      openCheckoutModal({
         amountCents: amt,
         category: state.profile.defaultCategory,
         phase,
         note: `Aporte mensal (${formatMonthLabel(mk)})`,
         investedDateMillis: monthKeyToMillis(mk),
-        monthKey: mk
-      };
-      state.contributions.unshift(item);
-      syncProfileNow();
-      syncCreateContribution(item);
-      showToast(`Aporte de ${formatBrl(amt)} registrado em ${formatMonthLabel(mk)}!`);
-      render();
+        monthKey: mk,
+        monthlyPlanKey: mk
+      });
     };
   });
 
@@ -2125,6 +2101,7 @@ function formatSecs(total) {
 function openCheckoutModal(draft) {
   stopCheckoutTimers();
   checkoutDraft = draft;
+  checkoutMethod = "PRO";
   checkoutMode = "idle";
   checkoutError = "";
   checkoutPix = null;
@@ -2134,6 +2111,25 @@ function openCheckoutModal(draft) {
   savePendingWebDraft(draft);
   checkoutModal.classList.remove("hidden");
   renderCheckoutModal();
+}
+
+function applyWebDraftCalendarMetadata(draft) {
+  let profileChanged = false;
+  const depNum = Number(draft?.progressiveDepositNumber);
+  if (Number.isInteger(depNum) && depNum >= 1 && depNum <= TARGET_DEPOSIT_MAX) {
+    if (!state.profile.completedDeposits.includes(depNum)) {
+      state.profile.completedDeposits = [...state.profile.completedDeposits, depNum].sort((a, b) => a - b);
+      profileChanged = true;
+    }
+  }
+  const mk = draft?.monthlyPlanKey;
+  if (mk && state.profile.skippedMonths.includes(mk)) {
+    state.profile.skippedMonths = state.profile.skippedMonths.filter((m) => m !== mk);
+    profileChanged = true;
+  }
+  if (profileChanged) {
+    syncProfileNow();
+  }
 }
 
 function closeCheckoutModal() {
@@ -2160,6 +2156,7 @@ function finalizeWebApprovedCheckout(paymentId, methodLabel) {
     };
     state.contributions.unshift(item);
     state.contributions.sort((a, b) => b.investedDateMillis - a.investedDateMillis);
+    applyWebDraftCalendarMetadata(checkoutDraft);
     syncCreateContribution(item);
     render();
     showToast(`Pagamento aprovado! Aporte de ${formatBrl(item.amountCents)} salvo.`);
@@ -2381,8 +2378,8 @@ function renderCheckoutModal() {
     </div>
 
     <div class="segmented">
+      <button class="${checkoutMethod === "PRO" ? "active" : ""}" id="webMethodProBtn">Checkout Pro</button>
       <button class="${checkoutMethod === "PIX" ? "active" : ""}" id="webMethodPixBtn">Pix Instantâneo</button>
-      <button class="${checkoutMethod === "PRO" ? "active" : ""}" id="webMethodProBtn">Pagamento Online</button>
     </div>
 
     <div class="field">
@@ -2391,7 +2388,7 @@ function renderCheckoutModal() {
     </div>
 
     <button class="btn btn-primary btn-block" id="webGenerateCheckoutBtn" ${checkoutMode === "loading" ? "disabled" : ""}>
-      ${checkoutMethod === "PIX" ? "Gerar QR Code Pix" : "Gerar Checkout Online"}
+      ${checkoutMethod === "PIX" ? "Gerar QR Code Pix" : "Gerar Checkout Pro"}
     </button>
 
     ${dynamicSection}
@@ -2403,12 +2400,12 @@ function renderCheckoutModal() {
     </div>
   `;
 
-  document.getElementById("webMethodPixBtn").onclick = () => {
-    checkoutMethod = "PIX";
-    renderCheckoutModal();
-  };
   document.getElementById("webMethodProBtn").onclick = () => {
     checkoutMethod = "PRO";
+    renderCheckoutModal();
+  };
+  document.getElementById("webMethodPixBtn").onclick = () => {
+    checkoutMethod = "PIX";
     renderCheckoutModal();
   };
   document.getElementById("webGenerateCheckoutBtn").onclick = () => {
@@ -2417,9 +2414,18 @@ function renderCheckoutModal() {
     else requestWebCheckoutPro(emailVal);
   };
   document.getElementById("webManualSaveBtn").onclick = () => {
-    const item = { id: uid("c"), ...checkoutDraft };
+    const item = {
+      id: uid("c"),
+      amountCents: checkoutDraft.amountCents,
+      category: checkoutDraft.category,
+      phase: checkoutDraft.phase,
+      note: checkoutDraft.note || "",
+      investedDateMillis: checkoutDraft.investedDateMillis || Date.now(),
+      monthKey: checkoutDraft.monthKey || currentMonthKey()
+    };
     state.contributions.unshift(item);
     state.contributions.sort((a, b) => b.investedDateMillis - a.investedDateMillis);
+    applyWebDraftCalendarMetadata(checkoutDraft);
     syncCreateContribution(item);
     showToast(`Aporte de ${formatBrl(item.amountCents)} registrado manualmente!`);
     closeCheckoutModal();

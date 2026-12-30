@@ -535,14 +535,24 @@ class MainViewModel(
     fun persistPendingCheckoutDraft(draft: PendingContributionDraft) {
         runCatching {
             val prefs = appContext.getSharedPreferences(CHECKOUT_PREFS, Context.MODE_PRIVATE)
-            prefs.edit()
+            val editor = prefs.edit()
                 .putLong("amount_cents", draft.amountCents)
                 .putString("category", draft.category.name)
                 .putString("phase", draft.phase.name)
                 .putString("note", draft.note.take(120))
                 .putLong("date_millis", draft.investedDateMillis)
                 .putLong("saved_at", System.currentTimeMillis())
-                .apply()
+            if (draft.progressiveDepositNumber != null) {
+                editor.putInt("progressive_deposit_number", draft.progressiveDepositNumber)
+            } else {
+                editor.remove("progressive_deposit_number")
+            }
+            if (!draft.monthlyPlanKey.isNullOrBlank()) {
+                editor.putString("monthly_plan_key", draft.monthlyPlanKey)
+            } else {
+                editor.remove("monthly_plan_key")
+            }
+            editor.apply()
         }
     }
 
@@ -561,13 +571,84 @@ class MainViewModel(
             ?: AssetCategory.TESOURO_SELIC
         val phase = GoalPhase.entries.firstOrNull { it.name == phaseName }
             ?: GoalPhase.BASE_5K
+        val depositNum = prefs.getInt("progressive_deposit_number", -1).takeIf { it in 1..141 }
+        val monthlyKey = prefs.getString("monthly_plan_key", null)?.takeIf { it.isNotBlank() }
         return PendingContributionDraft(
             amountCents = amountCents,
             category = category,
             phase = phase,
             note = prefs.getString("note", "").orEmpty(),
-            investedDateMillis = prefs.getLong("date_millis", System.currentTimeMillis())
+            investedDateMillis = prefs.getLong("date_millis", System.currentTimeMillis()),
+            progressiveDepositNumber = depositNum,
+            monthlyPlanKey = monthlyKey
         )
+    }
+
+    fun buildMonthlyDraft(
+        monthKey: String,
+        amountCents: Long,
+        profile: UserGoalProfile
+    ): PendingContributionDraft {
+        val safeCents = amountCents.coerceAtLeast(100L)
+        val totalInvested = (dashboardState.value as? UiState.Success)?.data?.totalInvestedCents ?: 0L
+        val phase = if (totalInvested < profile.phaseOneTargetCents) {
+            GoalPhase.BASE_5K
+        } else {
+            GoalPhase.META_2027
+        }
+        return PendingContributionDraft(
+            amountCents = safeCents,
+            category = profile.safeDefaultCategory(),
+            phase = phase,
+            note = "Aporte mensal (${FormatUtils.formatMonthLabel(monthKey)})",
+            investedDateMillis = monthKeyToMillis(monthKey),
+            monthlyPlanKey = monthKey
+        )
+    }
+
+    fun recordManualDraft(draft: PendingContributionDraft) {
+        viewModelScope.launch {
+            val result = repository.addContribution(
+                amountCents = draft.amountCents,
+                category = draft.category,
+                phase = draft.phase,
+                note = draft.note,
+                investedDateMillis = draft.investedDateMillis
+            )
+            result.onSuccess {
+                applyDraftCalendarMetadata(draft)
+                val msg = if (networkMonitor.isCurrentlyOnline()) {
+                    "Aporte de ${FormatUtils.formatBrl(draft.amountCents)} registrado!"
+                } else {
+                    "Salvo offline! Será sincronizado ao reconectar."
+                }
+                _events.tryEmit(msg)
+            }.onFailure { err ->
+                _events.tryEmit(err.localizedMessage ?: "Não foi possível salvar o aporte.")
+            }
+        }
+    }
+
+    private suspend fun applyDraftCalendarMetadata(draft: PendingContributionDraft) {
+        val profile = (dashboardState.value as? UiState.Success)?.data?.profile ?: return
+        val depositNum = draft.progressiveDepositNumber?.toLong()
+        if (depositNum != null && depositNum in 1L..141L) {
+            val currentCompleted = profile.completedDeposits.filter { it in 1L..141L }
+            if (depositNum !in currentCompleted) {
+                val updated = (currentCompleted + depositNum).distinct().sorted()
+                repository.updateDepositChallenge(
+                    depositChallengeMax = 141L,
+                    completedDeposits = updated
+                )
+            }
+        }
+        val monthKey = draft.monthlyPlanKey
+        if (!monthKey.isNullOrBlank() && monthKey in profile.skippedMonths) {
+            repository.updateMonthlyPlan(
+                monthlyPlanStartKey = profile.monthlyPlanStartKey.ifBlank { currentMonthKey() },
+                skippedMonths = profile.skippedMonths.filterNot { it == monthKey }
+            )
+        }
     }
 
     fun clearPendingCheckoutDraft() {
@@ -1043,6 +1124,7 @@ class MainViewModel(
                 note = mergedNote.take(120),
                 investedDateMillis = draft.investedDateMillis
             )
+            applyDraftCalendarMetadata(draft)
             _events.tryEmit("Pagamento aprovado! Aporte de ${FormatUtils.formatBrl(draft.amountCents)} salvo.")
         }
         clearPendingCheckoutDraft()
