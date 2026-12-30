@@ -134,7 +134,7 @@ object DailyReminderScheduler {
         val prefix = if (isTest) "Prévia • " else ""
         if (totalCents <= 0L) {
             return "${prefix}Hora de dar o primeiro passo!" to
-                "Todo patrimônio começa no primeiro aporte. Que tal investir R$ 50 hoje rumo aos seus primeiros ${FormatUtils.formatBrlWhole(phaseOneCents)}?"
+                "Todo patrimônio começa no primeiro investimento. Que tal investir R$ 50 hoje rumo aos seus primeiros ${FormatUtils.formatBrlWhole(phaseOneCents)}?"
         }
         if (totalCents < phaseOneCents) {
             val remaining = phaseOneCents - totalCents
@@ -149,6 +149,6 @@ object DailyReminderScheduler {
                 "Você já acumula ${FormatUtils.formatBrl(totalCents)}. Faltam ${FormatUtils.formatBrl(remaining)} para atingir ${FormatUtils.formatBrlWhole(totalTargetCents)}!"
         }
         return "${prefix}Meta de R$ 10 mil alcançada!" to
-            "Parabéns! Você já soma ${FormatUtils.formatBrl(totalCents)}. Continue mantendo sua disciplina de aportes!"
+            "Parabéns! Você já soma ${FormatUtils.formatBrl(totalCents)}. Continue mantendo sua disciplina de investimentos!"
     }
 }

@@ -448,7 +448,7 @@ private fun SimulationControlsCard(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Aporte mensal", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
+                    Text("Investimento mensal", style = MaterialTheme.typography.labelMedium, color = TextSecondary)
                     Text(
                         text = FormatUtils.formatBrlWhole(params.monthlyContributionCents),
                         fontFamily = JetBrainsMonoFamily,
@@ -560,7 +560,7 @@ private fun SimulationControlsCard(
             // Bonus / 13th Salary & One-time boost
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Aporte extra de Dezembro (13º / Bônus)",
+                    text = "Investimento extra de Dezembro (13º / Bônus)",
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )
@@ -600,7 +600,7 @@ private fun SimulationControlsCard(
             // Lump-sum boost today
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    text = "Aporte extra pontual hoje",
+                    text = "Investimento extra pontual hoje",
                     style = MaterialTheme.typography.labelMedium,
                     color = TextSecondary
                 )

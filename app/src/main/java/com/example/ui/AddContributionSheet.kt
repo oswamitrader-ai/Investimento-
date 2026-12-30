@@ -106,7 +106,7 @@ fun AddContributionSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = if (editing != null) "Editar Aporte" else "Registrar Novo Aporte",
+                text = if (editing != null) "Editar Investimento" else "Registrar Novo Investimento",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary
             )
@@ -324,7 +324,7 @@ fun AddContributionSheet(
                     .testTag("save_contribution_button")
             ) {
                 Text(
-                    text = if (editing != null) "Salvar Alterações" else "Confirmar Aporte",
+                    text = if (editing != null) "Salvar Alterações" else "Confirmar Investimento",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold
                 )

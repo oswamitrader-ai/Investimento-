@@ -27,7 +27,7 @@ module.exports = async function handler(req, res) {
   const amountCents = Number(body.amountCents);
   const payerEmail = String(body.payerEmail || "").trim();
   const payerName = String(body.payerName || "").trim().slice(0, 40);
-  const description = String(body.description || "Aporte Meta 10K").trim().slice(0, 80);
+  const description = String(body.description || "Investimento Meta 10K").trim().slice(0, 80);
   const externalRef = String(body.externalReference || `meta10k_${Date.now()}`).trim().slice(0, 64);
 
   if (!Number.isInteger(amountCents) || amountCents < 100 || amountCents > 1_000_000_000) {

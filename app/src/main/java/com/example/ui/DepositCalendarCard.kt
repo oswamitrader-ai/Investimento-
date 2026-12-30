@@ -778,7 +778,7 @@ private fun MonthlyFlexibleCalendarContent(
     var selectedSlot by remember { mutableStateOf<MonthlySlotState?>(null) }
 
     Text(
-        text = "Plano mensal flexível para atingir ${FormatUtils.formatBrlWhole(metrics.profile.totalTargetCents)}. Se algum mês ficar sem aporte, a sugestão dos próximos meses aumenta automaticamente.",
+        text = "Plano mensal flexível para atingir ${FormatUtils.formatBrlWhole(metrics.profile.totalTargetCents)}. Se algum mês ficar sem investimento, a sugestão dos próximos meses aumenta automaticamente.",
         style = MaterialTheme.typography.bodySmall,
         color = TextSecondary
     )
@@ -885,7 +885,7 @@ private fun MonthlyFlexibleCalendarContent(
             } else if (isAdjustedUp && plan.missedMonthsCount > 0) {
                 val delta = plan.dynamicSuggestedCents - plan.baselineMonthlyCents
                 Text(
-                    text = "+${FormatUtils.formatBrl(delta)}/mês para compensar ${plan.missedMonthsCount} ${if (plan.missedMonthsCount == 1) "mês sem aporte" else "meses sem aporte"}.",
+                    text = "+${FormatUtils.formatBrl(delta)}/mês para compensar ${plan.missedMonthsCount} ${if (plan.missedMonthsCount == 1) "mês sem investimento" else "meses sem investimento"}.",
                     style = MaterialTheme.typography.bodySmall,
                     color = GoldBright
                 )
@@ -1016,7 +1016,7 @@ private fun MonthlyFlexibleCalendarContent(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "Aportar ${FormatUtils.formatBrlWhole(plan.currentMonthQuotaCents.coerceAtLeast(plan.dynamicSuggestedCents))}",
+                    text = "Investir ${FormatUtils.formatBrlWhole(plan.currentMonthQuotaCents.coerceAtLeast(plan.dynamicSuggestedCents))}",
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1094,7 +1094,7 @@ private fun MonthlyFlexibleCalendarContent(
     }
 
     Text(
-        text = "Toque em qualquer mês para registrar aporte ou marcar como mês sem aporte.",
+        text = "Toque em qualquer mês para registrar investimento ou marcar como mês sem investimento.",
         style = MaterialTheme.typography.labelSmall,
         color = TextMuted
     )
@@ -1126,7 +1126,7 @@ private fun MonthlyFlexibleCalendarContent(
                             dialogSlot.isInvested ->
                                 "Você já investiu ${FormatUtils.formatBrl(dialogSlot.investedCents)} neste mês."
                             dialogSlot.isMissed ->
-                                "Este mês está marcado sem aporte. O valor restante foi redistribuído para os meses seguintes."
+                                "Este mês está marcado sem investimento. O valor restante foi redistribuído para os meses seguintes."
                             else ->
                                 "Sugestão ajustada para este mês: ${FormatUtils.formatBrl(suggestedForDialog)}."
                         },
@@ -1200,7 +1200,7 @@ private fun MonthlyFlexibleCalendarContent(
                                 text = if (dialogSlot.isSkippedExplicit) {
                                     "Reativar mês no planejamento"
                                 } else {
-                                    "Marcar mês sem aporte"
+                                    "Marcar mês sem investimento"
                                 },
                                 color = if (dialogSlot.isSkippedExplicit) EmeraldBright else CoralError
                             )
@@ -1249,13 +1249,13 @@ private fun MonthlyCalendarCell(
     }
     val valueLabel = when {
         slot.isInvested -> FormatUtils.formatBrlCompact(slot.investedCents)
-        slot.isMissed -> "Sem aporte"
+        slot.isMissed -> "Sem investimento"
         slot.targetCents > 0L -> FormatUtils.formatBrlCompact(slot.targetCents)
         else -> "Meta OK"
     }
     val statusCaption = when {
         slot.isPartial -> "Falta ${FormatUtils.formatBrlCompact(slot.remainingCents)}"
-        slot.isCompleted -> "Aportado"
+        slot.isCompleted -> "Investido"
         slot.isMissed -> "Recalculado"
         slot.isCurrent -> "Mês atual"
         else -> "Sugerido"
@@ -1292,14 +1292,14 @@ private fun MonthlyCalendarCell(
                 if (slot.isCompleted) {
                     Icon(
                         imageVector = Icons.Filled.Check,
-                        contentDescription = "Aportado",
+                        contentDescription = "Investido",
                         tint = EmeraldBright,
                         modifier = Modifier.size(12.dp)
                     )
                 } else if (slot.isMissed) {
                     Icon(
                         imageVector = Icons.Filled.EventBusy,
-                        contentDescription = "Sem aporte",
+                        contentDescription = "Sem investimento",
                         tint = CoralError,
                         modifier = Modifier.size(12.dp)
                     )

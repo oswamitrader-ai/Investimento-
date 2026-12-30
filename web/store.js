@@ -250,11 +250,11 @@ export function createDemoContributions() {
   const now = Date.now();
   const day = 86400000;
   const items = [
-    { delta: 120, cents: 45000, cat: "TESOURO_SELIC", phase: "BASE_5K", note: "Aporte inicial de exemplo" },
+    { delta: 120, cents: 45000, cat: "TESOURO_SELIC", phase: "BASE_5K", note: "Investimento inicial de exemplo" },
     { delta: 90, cents: 55000, cat: "CDB_RENDA_FIXA", phase: "BASE_5K", note: "CDB liquidez diária" },
     { delta: 60, cents: 48000, cat: "LCI_LCA", phase: "BASE_5K", note: "Isento de IR" },
     { delta: 30, cents: 42000, cat: "FIIS", phase: "BASE_5K", note: "Dividendos reinvestidos" },
-    { delta: 4, cents: 24400, cat: "TESOURO_SELIC", phase: "BASE_5K", note: "Aporte parcial do mês" }
+    { delta: 4, cents: 24400, cat: "TESOURO_SELIC", phase: "BASE_5K", note: "Investimento parcial do mês" }
   ];
   return items.map((it) => {
     const ms = now - it.delta * day;

@@ -193,7 +193,7 @@ export function buildSimulationSuite(metrics, params) {
   const bonusScenario = runScenario({
     id: "bonus13",
     title: "Com 13º / Bônus",
-    subtitle: "+1 aporte extra de R$ 1.000 em dez",
+    subtitle: "+1 investimento extra de R$ 1.000 em dez",
     color: "#A78BFA",
     currentBalanceCents: cur,
     phaseOneTargetCents: p1,
@@ -204,7 +204,7 @@ export function buildSimulationSuite(metrics, params) {
   const pauseScenario = runScenario({
     id: "pause2",
     title: "Pausa 2 meses/ano",
-    subtitle: "Impacto de ficar sem aportar",
+    subtitle: "Impacto de ficar sem investir",
     color: "#FB7185",
     currentBalanceCents: cur,
     phaseOneTargetCents: p1,
@@ -336,8 +336,8 @@ export function generateLocalTip(metrics, suite, topic) {
   if (topic === "Acelerar Meta") {
     return {
       title: `Como antecipar sua meta para ${suite.boostScenario.completionDateLabel}`,
-      summary: `Hoje você já completou ${progressPct}% (${formatBrl(metrics.totalInvestedCents)}). Subir seu aporte mensal em R$ 150 antecipa sua chegada de ${suite.customScenario.completionDateLabel} para ${suite.boostScenario.completionDateLabel} — e usar o 13º salário pode encurtar ainda mais.`,
-      actionStep: `Divida seu aporte mensal de ${formatBrl(metrics.profile.monthlyGoalCents)} em ${formatBrl(weeklyCents)} por semana para manter leveza no orçamento.`,
+      summary: `Hoje você já completou ${progressPct}% (${formatBrl(metrics.totalInvestedCents)}). Subir seu investimento mensal em R$ 150 antecipa sua chegada de ${suite.customScenario.completionDateLabel} para ${suite.boostScenario.completionDateLabel} — e usar o 13º salário pode encurtar ainda mais.`,
+      actionStep: `Divida seu investimento mensal de ${formatBrl(metrics.profile.monthlyGoalCents)} em ${formatBrl(weeklyCents)} por semana para manter leveza no orçamento.`,
       focusTopic: topic,
       estimatedImpact: suite.monthsSavedByInterest > 0 ? `Juros economizam ${suite.monthsSavedByInterest} meses` : "Aceleração direta"
     };
@@ -353,8 +353,8 @@ export function generateLocalTip(metrics, suite, topic) {
   }
   if (topic === "Constância") {
     return {
-      title: "Proteja sua sequência de aportes",
-      summary: `Ficar 2 meses sem aportar no ano atrasa sua chegada em aproximadamente ${suite.skippedImpactMonths} ${suite.skippedImpactMonths === 1 ? "mês" : "meses"} (indo para ${suite.pauseScenario.completionDateLabel}). Mesmo depósitos pequenos no calendário 1 a 141 mantêm o hábito vivo.`,
+      title: "Proteja sua sequência de investimentos",
+      summary: `Ficar 2 meses sem investir no ano atrasa sua chegada em aproximadamente ${suite.skippedImpactMonths} ${suite.skippedImpactMonths === 1 ? "mês" : "meses"} (indo para ${suite.pauseScenario.completionDateLabel}). Mesmo depósitos pequenos no calendário 1 a 141 mantêm o hábito vivo.`,
       actionStep: `Nos meses apertados, separe ao menos ${formatBrl(dailyCents)} por dia para não zerar o mês.`,
       focusTopic: topic,
       estimatedImpact: `Evita atraso de ${suite.skippedImpactMonths} meses`
@@ -391,7 +391,7 @@ export function answerStrategistQuestion(question, metrics, suite) {
   if (q.includes("divid") || q.includes("seman") || q.includes("diár") || q.includes("diar")) {
     const weekly = Math.round((metrics.profile.monthlyGoalCents * 12) / 52);
     const daily = Math.round(metrics.profile.monthlyGoalCents / 30);
-    return `Com base na sua meta mensal de ${formatBrl(metrics.profile.monthlyGoalCents)}:\n\n• Meta semanal (~4,3 sem/mês): ${formatBrl(weekly)}\n• Meta diária (30 dias/mês): ${formatBrl(daily)}\n\nQuebrar em metas menores reduz a resistência para aportar!`;
+    return `Com base na sua meta mensal de ${formatBrl(metrics.profile.monthlyGoalCents)}:\n\n• Meta semanal (~4,3 sem/mês): ${formatBrl(weekly)}\n• Meta diária (30 dias/mês): ${formatBrl(daily)}\n\nQuebrar em metas menores reduz a resistência para investir!`;
   }
   return `Resumo do seu momento (${progressPct}% concluído):\n\n• Acumulado: ${formatBrl(metrics.totalInvestedCents)} de ${formatBrl(metrics.totalTargetCents)}\n• Falta: ${formatBrl(remaining)}\n• Previsão atual: ${suite.customScenario.completionDateLabel}\n• Melhor atalho testado: Turbo +R$ 150 → ${suite.boostScenario.completionDateLabel}\n\nPergunte sobre: prazo, quanto investir em 12 meses, impacto de pular meses, juros compostos ou metas semanal/diária.`;
 }

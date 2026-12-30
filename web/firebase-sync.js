@@ -253,7 +253,7 @@ export async function pushCreateTip(userId, tip) {
     userId,
     title: String(tip.title || "Dica financeira").trim().slice(0, 120) || "Dica financeira",
     summary: String(tip.summary || "Resumo").trim().slice(0, 800) || "Resumo",
-    actionStep: String(tip.actionStep || "Aplique o próximo aporte com constância.").trim().slice(0, 400) || "Aplique o próximo aporte.",
+    actionStep: String(tip.actionStep || "Aplique o próximo investimento com constância.").trim().slice(0, 400) || "Aplique o próximo investimento.",
     focusTopic: String(tip.focusTopic || "Estratégia").trim().slice(0, 80) || "Estratégia",
     estimatedImpact: String(tip.estimatedImpact || "Impacto positivo").trim().slice(0, 120) || "Impacto positivo",
     bookmarked: Boolean(tip.bookmarked),

@@ -584,7 +584,7 @@ fun ScenarioDateMatrixCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Aporte",
+                    text = "Investimento",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextMuted,
                     modifier = Modifier.weight(0.9f)

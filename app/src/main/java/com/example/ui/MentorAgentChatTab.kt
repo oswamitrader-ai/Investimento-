@@ -78,7 +78,7 @@ fun MentorAgentChatTab(
     val quickPrompts = listOf(
         "Como antecipar minha meta em 3 meses?",
         "Qual cenário você recomenda para mim?",
-        "E se eu pular 2 meses de aporte?",
+        "E se eu pular 2 meses de investimento?",
         "Quanto rende minha meta por mês depois?",
         "Monte um plano usando o 13º salário"
     )

@@ -19,11 +19,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,6 +103,7 @@ import com.example.ui.MercadoPagoCheckoutScreen
 import com.example.ui.OverviewScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.SyncStatusPill
+import com.example.ui.TransactionsScreen
 import com.example.ui.theme.EmeraldBright
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.Meta10KTheme
@@ -125,7 +129,8 @@ enum class AppTab(
     CHARTS(R.string.nav_charts, Icons.Filled.BarChart, Icons.Outlined.BarChart),
     MENTOR(R.string.nav_tips, Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
     GOALS(R.string.nav_goals, Icons.Filled.Flag, Icons.Outlined.Flag),
-    SETTINGS(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings)
+    SETTINGS(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+    TRANSACTIONS(R.string.nav_transactions, Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong)
 }
 
 class MainActivity : ComponentActivity() {
@@ -345,22 +350,36 @@ private fun AuthenticatedAppShell(
                     containerColor = ObsidianBg,
                     titleContentColor = TextPrimary
                 ),
+                navigationIcon = {
+                    if (currentTab == AppTab.TRANSACTIONS) {
+                        IconButton(
+                            onClick = { currentTab = AppTab.OVERVIEW },
+                            modifier = Modifier.testTag("top_bar_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Voltar ao Painel",
+                                tint = TextPrimary
+                            )
+                        }
+                    }
+                },
                 title = {
                     Column {
                         Text(
-                            text = if (currentTab == AppTab.SETTINGS) {
-                                "Configurações"
-                            } else {
-                                stringResource(R.string.app_name)
+                            text = when (currentTab) {
+                                AppTab.SETTINGS -> "Configurações"
+                                AppTab.TRANSACTIONS -> "Transações"
+                                else -> stringResource(R.string.app_name)
                             },
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )
                         Text(
-                            text = if (investorName.isNotEmpty() && currentTab != AppTab.SETTINGS) {
-                                "Olá, $investorName!"
-                            } else {
-                                stringResource(R.string.tagline_subtitle)
+                            text = when {
+                                currentTab == AppTab.TRANSACTIONS -> "Histórico completo de depósitos"
+                                investorName.isNotEmpty() && currentTab != AppTab.SETTINGS -> "Olá, $investorName!"
+                                else -> stringResource(R.string.tagline_subtitle)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = TextSecondary,
@@ -388,6 +407,19 @@ private fun AuthenticatedAppShell(
                                 imageVector = if (hideBalances) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                                 contentDescription = if (hideBalances) "Mostrar valores" else "Ocultar valores",
                                 tint = if (hideBalances) com.example.ui.theme.EmeraldBright else TextSecondary,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                    if (currentTab != AppTab.TRANSACTIONS) {
+                        IconButton(
+                            onClick = { currentTab = AppTab.TRANSACTIONS },
+                            modifier = Modifier.testTag("top_bar_transactions_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.ReceiptLong,
+                                contentDescription = "Ver todas as transações",
+                                tint = TextSecondary,
                                 modifier = Modifier.size(21.dp)
                             )
                         }
@@ -432,7 +464,7 @@ private fun AuthenticatedAppShell(
                 containerColor = ObsidianSurface,
                 tonalElevation = 0.dp
             ) {
-                AppTab.entries.forEach { tab ->
+                AppTab.entries.filter { it != AppTab.TRANSACTIONS && it != AppTab.SETTINGS }.forEach { tab ->
                     val selected = currentTab == tab
                     NavigationBarItem(
                         selected = selected,
@@ -521,7 +553,7 @@ private fun AuthenticatedAppShell(
                                         amountCents = cents,
                                         category = metrics.profile.safeDefaultCategory(),
                                         phase = defaultPhase,
-                                        note = "Aporte rápido",
+                                        note = "Investimento rápido",
                                         investedDateMillis = System.currentTimeMillis()
                                     )
                                 },
@@ -538,7 +570,7 @@ private fun AuthenticatedAppShell(
                                     scope.launch {
                                         snackbarHostState.currentSnackbarData?.dismiss()
                                         val result = snackbarHostState.showSnackbar(
-                                            message = "Aporte removido.",
+                                            message = "Investimento removido.",
                                             actionLabel = "Desfazer",
                                             duration = SnackbarDuration.Short
                                         )
@@ -549,6 +581,9 @@ private fun AuthenticatedAppShell(
                                 },
                                 onOpenMentorTab = {
                                     currentTab = AppTab.MENTOR
+                                },
+                                onOpenTransactionsTab = {
+                                    currentTab = AppTab.TRANSACTIONS
                                 },
                                 onToggleProgressiveDeposit = { number ->
                                     val depositVal = number.toLong()
@@ -680,6 +715,32 @@ private fun AuthenticatedAppShell(
                                 },
                                 onExitApp = {
                                     (context as? Activity)?.finishAffinity()
+                                },
+                                onShowFeedback = { msg ->
+                                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
+                        AppTab.TRANSACTIONS -> {
+                            TransactionsScreen(
+                                metrics = metrics,
+                                onEditContribution = { item ->
+                                    editingContribution = item
+                                    showAddSheet = true
+                                },
+                                onDeleteContribution = { item ->
+                                    viewModel.deleteContribution(item.id, emitFeedback = false)
+                                    scope.launch {
+                                        snackbarHostState.currentSnackbarData?.dismiss()
+                                        val result = snackbarHostState.showSnackbar(
+                                            message = "Investimento removido.",
+                                            actionLabel = "Desfazer",
+                                            duration = SnackbarDuration.Short
+                                        )
+                                        if (result == SnackbarResult.ActionPerformed) {
+                                            viewModel.restoreContribution(item)
+                                        }
+                                    }
                                 },
                                 onShowFeedback = { msg ->
                                     android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()

@@ -93,6 +93,7 @@ fun OverviewScreen(
     onEditContribution: (Contribution) -> Unit,
     onDeleteContribution: (Contribution) -> Unit,
     onOpenMentorTab: () -> Unit,
+    onOpenTransactionsTab: () -> Unit = {},
     onToggleProgressiveDeposit: (Int) -> Unit,
     onAddMonthlyDeposit: (String, Long) -> Unit,
     onRemoveMonthlyDeposit: (String) -> Unit,
@@ -160,7 +161,7 @@ fun OverviewScreen(
                 MetricStatCard(
                     icon = Icons.Filled.CalendarMonth,
                     iconTint = EmeraldBright,
-                    label = "Aportado este mês",
+                    label = "Investido este mês",
                     value = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.currentMonthCents),
                     subtitle = "Meta: ${FormatUtils.formatBrlWhole(metrics.profile.monthlyGoalCents)}",
                     modifier = Modifier.weight(1f)
@@ -207,7 +208,7 @@ fun OverviewScreen(
             )
         }
 
-        // Quick Add Aporte Row
+        // Quick Add Investimento Row
         item {
             Surface(
                 shape = MaterialTheme.shapes.large,
@@ -226,7 +227,7 @@ fun OverviewScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Aporte Rápido",
+                                text = "Investimento Rápido",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = TextPrimary
                             )
@@ -351,16 +352,26 @@ fun OverviewScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Histórico de Aportes",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = TextPrimary
-                    )
-                    Text(
-                        text = "${metrics.contributions.size} ${if (metrics.contributions.size == 1) "registro" else "registros"}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary
-                    )
+                    Column {
+                        Text(
+                            text = "Histórico de Investimentos",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary
+                        )
+                        Text(
+                            text = "${metrics.contributions.size} ${if (metrics.contributions.size == 1) "registro" else "registros"}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = TextSecondary
+                        )
+                    }
+                    TextButton(
+                        onClick = onOpenTransactionsTab,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("overview_open_transactions_button")
+                    ) {
+                        Text("Ver todas", color = EmeraldBright, fontWeight = FontWeight.SemiBold)
+                    }
                 }
 
                 if (metrics.contributions.isNotEmpty()) {
@@ -371,7 +382,7 @@ fun OverviewScreen(
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Filled.Search,
-                                contentDescription = "Buscar aporte",
+                                contentDescription = "Buscar investimento",
                                 tint = TextSecondary
                             )
                         },
@@ -541,7 +552,7 @@ fun OverviewScreen(
                             color = TextPrimary
                         )
                         Text(
-                            text = "Use os botões de Aporte Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!",
+                            text = "Use os botões de Investimento Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -562,7 +573,7 @@ fun OverviewScreen(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
-                            text = "Nenhum aporte encontrado",
+                            text = "Nenhum investimento encontrado",
                             style = MaterialTheme.typography.titleSmall,
                             color = TextPrimary
                         )
@@ -772,7 +783,7 @@ private fun ContributionRowCard(
             IconButton(onClick = onEdit) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
-                    contentDescription = "Editar aporte",
+                    contentDescription = "Editar investimento",
                     tint = TextSecondary,
                     modifier = Modifier.size(18.dp)
                 )
@@ -780,7 +791,7 @@ private fun ContributionRowCard(
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Filled.DeleteOutline,
-                    contentDescription = "Excluir aporte",
+                    contentDescription = "Excluir investimento",
                     tint = MaterialTheme.colorScheme.error.copy(alpha = 0.85f),
                     modifier = Modifier.size(18.dp)
                 )

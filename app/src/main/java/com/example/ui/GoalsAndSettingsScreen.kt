@@ -325,7 +325,7 @@ fun GoalsAndSettingsScreen(
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
-                            text = "Ritmo de Aportes",
+                            text = "Ritmo de Investimentos",
                             style = MaterialTheme.typography.titleLarge,
                             color = TextPrimary
                         )

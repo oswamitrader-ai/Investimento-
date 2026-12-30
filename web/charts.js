@@ -95,7 +95,7 @@ export function renderMonthlyBarChart(metrics) {
   }).join("");
 
   return `
-    <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Aportes mensais comparados à meta">
+    <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Investimentos mensais comparados à meta">
       ${gridLines}
       <line x1="${pad.left}" y1="${goalY.toFixed(1)}" x2="${w - pad.right}" y2="${goalY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 5"/>
       <text x="${w - pad.right}" y="${Math.max(12, goalY - 6).toFixed(1)}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="10">Meta ${formatBrlCompact(goal)}</text>
@@ -172,7 +172,7 @@ export function renderCategoryDonut(metrics) {
     return `
       <svg viewBox="0 0 ${size} ${size}" style="width:190px;height:190px;margin:0 auto;display:block">
         <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#212D3B" stroke-width="22"/>
-        <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#64748B" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Sem aportes</text>
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#64748B" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Sem investimentos</text>
       </svg>
     `;
   }

@@ -148,7 +148,7 @@ class MainViewModel(
             if (firestoreError == null && error is CancellationException) throw error
             val rootError = firestoreError ?: error
             Log.w(TAG, "Error observing contributions", rootError)
-            emit(UiState.Error(rootError.localizedMessage ?: "Erro ao carregar aportes."))
+            emit(UiState.Error(rootError.localizedMessage ?: "Erro ao carregar investimentos."))
         }
 
     val tipsState: StateFlow<UiState<List<FinancialTipRecord>>> = repository.observeTips(currentUserId)
@@ -329,13 +329,13 @@ class MainViewModel(
             )
             result.onSuccess {
                 val msg = if (networkMonitor.isCurrentlyOnline()) {
-                    "Aporte de ${FormatUtils.formatBrl(amountCents)} registrado!"
+                    "Investimento de ${FormatUtils.formatBrl(amountCents)} registrado!"
                 } else {
                     "Salvo offline! Será sincronizado ao reconectar."
                 }
                 _events.tryEmit(msg)
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Não foi possível salvar o aporte.")
+                _events.tryEmit(err.localizedMessage ?: "Não foi possível salvar o investimento.")
             }
         }
     }
@@ -358,9 +358,9 @@ class MainViewModel(
                 investedDateMillis = investedDateMillis
             )
             result.onSuccess {
-                _events.tryEmit("Aporte atualizado!")
+                _events.tryEmit("Investimento atualizado!")
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Erro ao atualizar aporte.")
+                _events.tryEmit(err.localizedMessage ?: "Erro ao atualizar investimento.")
             }
         }
     }
@@ -370,10 +370,10 @@ class MainViewModel(
             val result = repository.deleteContribution(contributionId)
             result.onSuccess {
                 if (emitFeedback) {
-                    _events.tryEmit("Aporte removido.")
+                    _events.tryEmit("Investimento removido.")
                 }
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Erro ao remover aporte.")
+                _events.tryEmit(err.localizedMessage ?: "Erro ao remover investimento.")
             }
         }
     }
@@ -388,9 +388,9 @@ class MainViewModel(
                 investedDateMillis = contribution.investedDateMillis
             )
             result.onSuccess {
-                _events.tryEmit("Aporte restaurado!")
+                _events.tryEmit("Investimento restaurado!")
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Não foi possível restaurar o aporte.")
+                _events.tryEmit(err.localizedMessage ?: "Não foi possível restaurar o investimento.")
             }
         }
     }
@@ -600,7 +600,7 @@ class MainViewModel(
             amountCents = safeCents,
             category = profile.safeDefaultCategory(),
             phase = phase,
-            note = "Aporte mensal (${FormatUtils.formatMonthLabel(monthKey)})",
+            note = "Investimento mensal (${FormatUtils.formatMonthLabel(monthKey)})",
             investedDateMillis = monthKeyToMillis(monthKey),
             monthlyPlanKey = monthKey
         )
@@ -618,13 +618,13 @@ class MainViewModel(
             result.onSuccess {
                 applyDraftCalendarMetadata(draft)
                 val msg = if (networkMonitor.isCurrentlyOnline()) {
-                    "Aporte de ${FormatUtils.formatBrl(draft.amountCents)} registrado!"
+                    "Investimento de ${FormatUtils.formatBrl(draft.amountCents)} registrado!"
                 } else {
                     "Salvo offline! Será sincronizado ao reconectar."
                 }
                 _events.tryEmit(msg)
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Não foi possível salvar o aporte.")
+                _events.tryEmit(err.localizedMessage ?: "Não foi possível salvar o investimento.")
             }
         }
     }
@@ -737,15 +737,15 @@ class MainViewModel(
                 amountCents = safeCents,
                 category = profile.safeDefaultCategory(),
                 phase = phase,
-                note = "Aporte mensal (${FormatUtils.formatMonthLabel(monthKey)})",
+                note = "Investimento mensal (${FormatUtils.formatMonthLabel(monthKey)})",
                 investedDateMillis = dateMillis
             )
             result.onSuccess {
                 _events.tryEmit(
-                    "Aporte de ${FormatUtils.formatBrl(safeCents)} registrado em ${FormatUtils.formatMonthLabel(monthKey)}!"
+                    "Investimento de ${FormatUtils.formatBrl(safeCents)} registrado em ${FormatUtils.formatMonthLabel(monthKey)}!"
                 )
             }.onFailure { err ->
-                _events.tryEmit(err.localizedMessage ?: "Erro ao registrar aporte mensal.")
+                _events.tryEmit(err.localizedMessage ?: "Erro ao registrar investimento mensal.")
             }
         }
     }
@@ -765,7 +765,7 @@ class MainViewModel(
                 }
             }
             if (hadFailure) {
-                _events.tryEmit("Não foi possível desmarcar todos os aportes de ${FormatUtils.formatMonthLabel(monthKey)}.")
+                _events.tryEmit("Não foi possível desmarcar todos os investimentos de ${FormatUtils.formatMonthLabel(monthKey)}.")
             } else {
                 _events.tryEmit("Depósito de ${FormatUtils.formatMonthLabel(monthKey)} desmarcado.")
             }
@@ -794,7 +794,7 @@ class MainViewModel(
                     if (isSkipped) {
                         "${FormatUtils.formatMonthLabel(monthKey)} reativado no plano mensal."
                     } else {
-                        "${FormatUtils.formatMonthLabel(monthKey)} marcado sem aporte — sugestão recalculada!"
+                        "${FormatUtils.formatMonthLabel(monthKey)} marcado sem investimento — sugestão recalculada!"
                     }
                 )
             }.onFailure { err ->
@@ -1125,7 +1125,7 @@ class MainViewModel(
                 investedDateMillis = draft.investedDateMillis
             )
             applyDraftCalendarMetadata(draft)
-            _events.tryEmit("Pagamento aprovado! Aporte de ${FormatUtils.formatBrl(draft.amountCents)} salvo.")
+            _events.tryEmit("Pagamento aprovado! Investimento de ${FormatUtils.formatBrl(draft.amountCents)} salvo.")
         }
         clearPendingCheckoutDraft()
         _checkoutState.value = CheckoutPhaseState.Approved(

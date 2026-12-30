@@ -113,7 +113,7 @@ fun ChartsScreen(
                     }
 
                     val etaText = when (val months = metrics.estimatedMonthsRemaining) {
-                        null -> "Registre aportes para calcular a estimativa de conclusão."
+                        null -> "Registre investimentos para calcular a estimativa de conclusão."
                         0 -> "Parabéns! Você já atingiu 100% da meta combinada!"
                         else -> "Mantendo esse ritmo, você alcança ${FormatUtils.formatBrlWhole(metrics.profile.totalTargetCents)} em aproximadamente $months ${if (months == 1) "mês" else "meses"}."
                     }

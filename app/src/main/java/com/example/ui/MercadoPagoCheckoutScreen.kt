@@ -218,7 +218,7 @@ fun MercadoPagoCheckoutScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Finalizar Aporte",
+                        text = "Finalizar Investimento",
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary
                     )
@@ -539,7 +539,7 @@ fun MercadoPagoCheckoutScreen(
                             .testTag("checkout_register_manual_button")
                     ) {
                         Text(
-                            text = "Registrar aporte manualmente",
+                            text = "Registrar investimento manualmente",
                             color = TextPrimary
                         )
                     }
@@ -565,7 +565,7 @@ private fun ContributionSummaryCard(draft: PendingContributionDraft) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
-                text = "RESUMO DO APORTE",
+                text = "RESUMO DO INVESTIMENTO",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary
             )
@@ -702,7 +702,7 @@ private fun PixPaymentModule(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "O tempo limite deste QR Code acabou. Gere um novo código Pix para concluir seu aporte com segurança.",
+                        text = "O tempo limite deste QR Code acabou. Gere um novo código Pix para concluir seu investimento com segurança.",
                         style = MaterialTheme.typography.bodySmall,
                         color = CoralError,
                         textAlign = TextAlign.Center,
@@ -839,7 +839,7 @@ private fun PixPaymentModule(
             }
 
             Text(
-                text = "A verificação também roda automaticamente a cada 8 segundos. Assim que aprovado, o aporte é registrado no seu painel.",
+                text = "A verificação também roda automaticamente a cada 8 segundos. Assim que aprovado, o investimento é registrado no seu painel.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextMuted,
                 textAlign = TextAlign.Center
@@ -986,7 +986,7 @@ private fun ApprovedCard(
                 )
             }
             Text(
-                text = "Aporte Confirmado!",
+                text = "Investimento Confirmado!",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold

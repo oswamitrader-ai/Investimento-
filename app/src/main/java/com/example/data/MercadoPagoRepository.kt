@@ -390,7 +390,7 @@ class MercadoPagoRepository {
     }
 
     private fun buildDescription(draft: PendingContributionDraft): String {
-        val base = "Aporte Meta 10K - ${draft.category.shortName}"
+        val base = "Investimento Meta 10K - ${draft.category.shortName}"
         return if (draft.note.isNotBlank()) {
             "$base (${draft.note.trim()})".take(80)
         } else {

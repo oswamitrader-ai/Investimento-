@@ -73,7 +73,13 @@ const ICONS = {
   insights: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>`,
   chevronRight: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
   user: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
-  cloudOk: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`
+  cloudOk: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`,
+  receipt: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1z"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/></svg>`,
+  verified: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+  download: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
+  sort: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="9" y2="18"/></svg>`,
+  copy: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  wallet: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>`
 };
 
 const TABS = [
@@ -81,6 +87,7 @@ const TABS = [
   { id: "charts", label: "Gráficos", icon: ICONS.charts },
   { id: "mentor", label: "Mentor IA", icon: ICONS.mentor },
   { id: "goals", label: "Metas", icon: ICONS.goals },
+  { id: "transactions", label: "Transações", icon: ICONS.receipt },
   { id: "settings", label: "Ajustes", icon: ICONS.settings }
 ];
 
@@ -105,6 +112,12 @@ let mentorSubTab = "simulator"; // "simulator" | "chat" | "tips"
 let selectedSimScenarioId = "custom";
 let customTipTopic = "Acelerar primeiros 5 mil";
 let customTipQuestion = "";
+let txSearch = "";
+let txOriginFilter = "ALL"; // ALL | MP | PIX | 141 | MONTHLY | MANUAL
+let txCatFilter = "ALL";
+let txSortMode = "NEWEST"; // NEWEST | OLDEST | HIGHEST | LOWEST
+let profileSavedFeedback = false;
+let profileSavedTimer = null;
 let editingContribId = null;
 
 // Ephemeral simulator state
@@ -132,10 +145,14 @@ const bottomNav = document.getElementById("bottomNav");
 const topbarTitle = document.getElementById("topbarTitle");
 const topbarSubtitle = document.getElementById("topbarSubtitle");
 const togglePrivacyBtn = document.getElementById("togglePrivacyBtn");
+const openTransactionsTopBtn = document.getElementById("openTransactionsTopBtn");
 const openSettingsTopBtn = document.getElementById("openSettingsTopBtn");
 const topbarSyncPill = document.getElementById("topbarSyncPill");
 const fabAddBtn = document.getElementById("fabAddBtn");
 const toastEl = document.getElementById("toast");
+const txDetailModal = document.getElementById("txDetailModal");
+const txDetailModalBody = document.getElementById("txDetailModalBody");
+const closeTxDetailModalBtn = document.getElementById("closeTxDetailModal");
 
 // Sync & Checkout DOM refs
 const syncStatusDot = document.getElementById("syncStatusDot");
@@ -308,7 +325,7 @@ function parseBrlInputToCents(raw) {
 
 function openContribModal(editing = null) {
   editingContribId = editing ? editing.id : null;
-  contribModalTitle.textContent = editing ? "Editar Aporte" : "Novo Aporte";
+  contribModalTitle.textContent = editing ? "Editar Investimento" : "Novo Investimento";
   contribError.style.display = "none";
 
   const enabledCats = ASSET_CATEGORIES.filter((c) => state.profile.enabledCategories.includes(c.id));
@@ -341,7 +358,7 @@ function closeContribModal() {
 }
 
 function renderChrome() {
-  const bottomTabs = TABS.filter((t) => t.id !== "settings");
+  const bottomTabs = TABS.filter((t) => t.id !== "settings" && t.id !== "transactions");
   sidebarNav.innerHTML = TABS.map(
     (t) => `<button class="nav-item ${currentTab === t.id ? "active" : ""}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`
   ).join("");
@@ -350,9 +367,14 @@ function renderChrome() {
   ).join("");
 
   const investorName = state.profile.investorName.trim();
-  topbarTitle.textContent = currentTab === "settings" ? "Configurações" : "Meta 10K";
-  topbarSubtitle.textContent =
-    investorName && currentTab !== "settings"
+  topbarTitle.textContent = currentTab === "settings"
+    ? "Configurações"
+    : currentTab === "transactions"
+      ? "Transações"
+      : "Meta 10K";
+  topbarSubtitle.textContent = currentTab === "transactions"
+    ? "Histórico completo de depósitos"
+    : investorName && currentTab !== "settings"
       ? `Olá, ${investorName}!`
       : "Metas visuais e constância";
 
@@ -368,6 +390,10 @@ function renderChrome() {
 
   togglePrivacyBtn.innerHTML = state.profile.hideBalances ? ICONS.eyeOff : ICONS.eye;
   togglePrivacyBtn.classList.toggle("active", state.profile.hideBalances);
+  if (openTransactionsTopBtn) {
+    openTransactionsTopBtn.innerHTML = ICONS.receipt;
+    openTransactionsTopBtn.style.display = currentTab === "transactions" ? "none" : "inline-flex";
+  }
   openSettingsTopBtn.innerHTML = ICONS.settings;
   openSettingsTopBtn.style.display = currentTab === "settings" ? "none" : "inline-flex";
   fabAddBtn.style.display = currentTab === "overview" || currentTab === "charts" ? "inline-flex" : "none";
@@ -553,7 +579,7 @@ function renderHistoryListSection(allContributions) {
   if (filtered.length === 0) {
     return `${summaryHtml}
       <div class="deposit-empty">
-        <strong style="color:var(--text);display:block;margin-bottom:4px">Nenhum aporte encontrado</strong>
+        <strong style="color:var(--text);display:block;margin-bottom:4px">Nenhum investimento encontrado</strong>
         Tente outro termo de busca ou limpe os filtros ativos.
       </div>`;
   }
@@ -575,8 +601,8 @@ function renderHistoryListSection(allContributions) {
           <div class="contrib-meta">${escapeHtml(cat.name)} • ${escapeHtml(formatDateShort(c.investedDateMillis))}</div>
           ${c.note ? `<div class="contrib-note">${escapeHtml(c.note)}</div>` : ""}
         </div>
-        <button class="icon-btn" data-edit-contrib="${c.id}" aria-label="Editar aporte">${ICONS.edit}</button>
-        <button class="icon-btn danger" data-del-contrib="${c.id}" aria-label="Excluir aporte">${ICONS.trash}</button>
+        <button class="icon-btn" data-edit-contrib="${c.id}" aria-label="Editar investimento">${ICONS.edit}</button>
+        <button class="icon-btn danger" data-del-contrib="${c.id}" aria-label="Excluir investimento">${ICONS.trash}</button>
       </div>
     `;
   }).join("");
@@ -631,12 +657,12 @@ function bindHistoryListEvents() {
       const [removed] = state.contributions.splice(idx, 1);
       syncDeleteContribution(delId);
       showToast(
-        "Aporte removido.",
+        "Investimento removido.",
         "Desfazer",
         () => {
           state.contributions.splice(Math.min(idx, state.contributions.length), 0, removed);
           syncCreateContribution(removed);
-          showToast("Aporte restaurado!");
+          showToast("Investimento restaurado!");
           render();
         },
         6000
@@ -725,7 +751,7 @@ function renderOverview(metrics) {
                 ? `Mês atual quitado (${money(flexPlan.currentMonthInvestedCents)}). Próximos meses recalculados para <strong class="mono">${money(flexPlan.dynamicSuggestedCents)}</strong>.`
                 : `Para manter o ritmo nos próximos ${flexPlan.activeRemainingMonths} meses ativos, a sugestão atual é <strong class="mono" style="color:var(--cyan)">${money(flexPlan.dynamicSuggestedCents)}/mês</strong>.`}
         </div>
-        ${flexPlan.missedMonthsCount > 0 ? `<div style="font-size:0.78rem;color:var(--coral)">${flexPlan.missedMonthsCount} ${flexPlan.missedMonthsCount === 1 ? "mês sem aporte" : "meses sem aporte"} — cota redistribuída automaticamente.</div>` : ""}
+        ${flexPlan.missedMonthsCount > 0 ? `<div style="font-size:0.78rem;color:var(--coral)">${flexPlan.missedMonthsCount} ${flexPlan.missedMonthsCount === 1 ? "mês sem investimento" : "meses sem investimento"} — cota redistribuída automaticamente.</div>` : ""}
       </div>
       <div class="month-grid">
         ${flexPlan.slots.map((slot) => {
@@ -844,7 +870,7 @@ function renderOverview(metrics) {
       <div class="stat-card">
         <div class="stat-card-head">
           <span style="color:var(--emerald-bright);display:inline-flex">${ICONS.calendar}</span>
-          <span>Aportado este mês</span>
+          <span>Investido este mês</span>
         </div>
         <div class="stat-card-value">${money(metrics.currentMonthCents)}</div>
         <div class="stat-card-sub">Meta: ${formatBrlWhole(metrics.profile.monthlyGoalCents)}</div>
@@ -897,7 +923,7 @@ function renderOverview(metrics) {
     <section class="card">
       <div class="card-header">
         <div style="min-width:0">
-          <h2 class="card-title">Aporte Rápido</h2>
+          <h2 class="card-title">Investimento Rápido</h2>
           <p class="card-sub">${suggestedPhaseBadge} • ${escapeHtml(getCategory(state.profile.defaultCategory).short)}</p>
         </div>
         <button class="btn btn-sm btn-outline-emerald" id="quickCustomBtn">
@@ -920,25 +946,28 @@ function renderOverview(metrics) {
 
     <section class="history-section">
       <div class="history-header-row">
-        <h2 class="history-title">Histórico de Aportes</h2>
-        <span style="font-size:0.78rem;color:var(--text-secondary)">${metrics.contributions.length} ${metrics.contributions.length === 1 ? "registro" : "registros"}</span>
+        <div>
+          <h2 class="history-title">Histórico de Investimentos</h2>
+          <span style="font-size:0.78rem;color:var(--text-secondary)">${metrics.contributions.length} ${metrics.contributions.length === 1 ? "registro" : "registros"}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-emerald" id="overviewOpenTxBtn">Ver todas</button>
       </div>
       ${metrics.contributions.length === 0
         ? `
           <section class="card" style="align-items:center;text-align:center;padding:24px 18px">
             <span style="color:var(--emerald-bright);display:inline-flex">${ICONS.trendingUp}</span>
             <h3 class="card-title" style="font-size:1rem">Comece sua jornada hoje</h3>
-            <p class="card-sub">Use os botões de Aporte Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!</p>
+            <p class="card-sub">Use os botões de Investimento Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!</p>
             <button class="btn btn-sm btn-outline-emerald" id="loadDemoBtn">Carregar exemplo</button>
           </section>
         `
         : `
           <div class="deposit-search-wrap">
             <span class="deposit-search-icon">${ICONS.search}</span>
-            <input class="input deposit-search-input" id="historySearchInput" type="text" maxlength="40" placeholder="Buscar por valor, ativo ou nota..." value="${escapeHtml(historySearch)}" aria-label="Buscar aporte no histórico" />
+            <input class="input deposit-search-input" id="historySearchInput" type="text" maxlength="40" placeholder="Buscar por valor, ativo ou nota..." value="${escapeHtml(historySearch)}" aria-label="Buscar investimento no histórico" />
             <button type="button" class="deposit-search-clear ${historySearch ? "" : "hidden"}" id="historySearchClear" aria-label="Limpar busca do histórico">×</button>
           </div>
-          <div class="chip-row" aria-label="Filtrar histórico de aportes">
+          <div class="chip-row" aria-label="Filtrar histórico de investimentos">
             <button class="chip ${historyFilter === "ALL" ? "selected" : ""}" data-history-filter="ALL">Todos (${metrics.contributions.length})</button>
             ${historyMpCount > 0 ? `<button class="chip ${historyFilter === "MP" ? "selected" : ""}" data-history-filter="MP">✓ Pago via MP (${historyMpCount})</button>` : ""}
             ${historyCatIds.map((id) => {
@@ -959,7 +988,7 @@ function renderOverview(metrics) {
 function renderCharts(metrics) {
   const remainingTotalCents = Math.max(0, metrics.totalTargetCents - metrics.totalInvestedCents);
   const etaText = metrics.estimatedMonthsRemaining === null
-    ? "Registre aportes para calcular a estimativa de conclusão."
+    ? "Registre investimentos para calcular a estimativa de conclusão."
     : metrics.estimatedMonthsRemaining === 0
       ? "Parabéns! Você já atingiu 100% da meta combinada!"
       : `Mantendo esse ritmo, você alcança ${formatBrlWhole(metrics.totalTargetCents)} em aproximadamente ${metrics.estimatedMonthsRemaining} ${metrics.estimatedMonthsRemaining === 1 ? "mês" : "meses"}.`;
@@ -998,7 +1027,7 @@ function renderCharts(metrics) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Aportes Mensais</h2>
+            <h2 class="card-title">Investimentos Mensais</h2>
             <p class="card-sub">Comparativo mês a mês frente à sua meta mensal.</p>
           </div>
           <span class="badge badge-gold">Meta ${formatBrlCompact(metrics.profile.monthlyGoalCents)}</span>
@@ -1017,7 +1046,7 @@ function renderCharts(metrics) {
           <div style="width:100%;max-width:260px">${renderCategoryDonut(metrics)}</div>
           <div class="legend-list" style="width:100%">
             ${metrics.categorySlices.length === 0
-              ? `<div class="empty-state">Adicione aportes para visualizar sua alocação por ativo.</div>`
+              ? `<div class="empty-state">Adicione investimentos para visualizar sua alocação por ativo.</div>`
               : metrics.categorySlices.map((s) => `
                 <div style="display:flex;flex-direction:column;gap:5px">
                   <div class="legend-item">
@@ -1128,7 +1157,7 @@ function renderSimDynamicOutput(metrics, suite) {
         <div style="width:${interestPct}%;background:var(--gold-bright)"></div>
       </div>
       <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.8rem">
-        <span><span class="cat-dot" style="background:var(--emerald-bright);display:inline-block;margin-right:6px"></span>Aportes (${principalPct}%)</span>
+        <span><span class="cat-dot" style="background:var(--emerald-bright);display:inline-block;margin-right:6px"></span>Investimentos (${principalPct}%)</span>
         <strong class="mono" style="color:var(--gold-bright)">Juros: +${formatBrl(interestCents)} (${interestPct}%)</strong>
       </div>
       <div style="font-size:0.76rem;color:var(--text-secondary)">Juros compostos economizam aproximadamente <strong style="color:var(--emerald-bright)">${suite.monthsSavedByInterest} meses</strong> frente ao dinheiro parado.</div>
@@ -1136,7 +1165,7 @@ function renderSimDynamicOutput(metrics, suite) {
 
     <section class="card">
       <h2 class="card-title">Planejador Reverso</h2>
-      <p class="card-sub">Quanto aportar por mês para atingir ${formatBrlCompact(metrics.totalTargetCents)} em cada prazo:</p>
+      <p class="card-sub">Quanto investir por mês para atingir ${formatBrlCompact(metrics.totalTargetCents)} em cada prazo:</p>
       <div style="display:flex;flex-direction:column;gap:8px">
         ${suite.reverseTargets.map((r) => `
           <div class="contrib-row" style="padding:10px 12px">
@@ -1168,12 +1197,12 @@ function renderSimDynamicOutput(metrics, suite) {
     </section>
 
     <section class="card">
-      <h2 class="card-title">Matriz de Sensibilidade (Aporte × Rentabilidade)</h2>
+      <h2 class="card-title">Matriz de Sensibilidade (Investimento × Rentabilidade)</h2>
       <div class="matrix-wrap">
         <table class="matrix-table">
           <thead>
             <tr>
-              <th>Aporte / Taxa</th>
+              <th>Investimento / Taxa</th>
               ${suite.matrixYields.map((y) => `<th>${y}% a.a.</th>`).join("")}
             </tr>
           </thead>
@@ -1229,7 +1258,7 @@ function renderMentor(metrics) {
         </div>
         <div style="display:flex;flex-direction:column;gap:12px">
           <div class="slider-group">
-            <div class="slider-header"><span>Aporte mensal</span><strong id="simMonthlyLabel">${formatBrlWhole(simParams.monthlyContributionCents)}</strong></div>
+            <div class="slider-header"><span>Investimento mensal</span><strong id="simMonthlyLabel">${formatBrlWhole(simParams.monthlyContributionCents)}</strong></div>
             <input type="range" id="simMonthly" min="100" max="5000" step="50" value="${Math.round(simParams.monthlyContributionCents / 100)}" />
           </div>
           <div class="slider-group">
@@ -1245,7 +1274,7 @@ function renderMentor(metrics) {
             <input type="range" id="simBoost" min="0" max="5000" step="100" value="${Math.round(simParams.oneTimeBoostCents / 100)}" />
           </div>
           <div class="slider-group">
-            <div class="slider-header"><span>Reajuste anual do aporte</span><strong id="simStepUpLabel">${simParams.annualStepUpPercent}%/ano</strong></div>
+            <div class="slider-header"><span>Reajuste anual do investimento</span><strong id="simStepUpLabel">${simParams.annualStepUpPercent}%/ano</strong></div>
             <input type="range" id="simStepUp" min="0" max="25" step="1" value="${simParams.annualStepUpPercent}" />
           </div>
         </div>
@@ -1265,7 +1294,7 @@ function renderMentor(metrics) {
         <div class="card-header">
           <div>
             <h2 class="card-title">Pergunte qualquer cenário ao seu Agente IA</h2>
-            <p class="card-sub">Respostas calculadas na hora com base nos seus aportes, fases e simulações.</p>
+            <p class="card-sub">Respostas calculadas na hora com base nos seus investimentos, fases e simulações.</p>
           </div>
           <button class="btn btn-sm btn-outline" id="clearChatBtn">Limpar</button>
         </div>
@@ -1282,7 +1311,7 @@ function renderMentor(metrics) {
           ${chatMessages.map((m) => `<div class="chat-bubble ${m.isUser ? "user" : "bot"}">${escapeHtml(m.text)}</div>`).join("")}
         </div>
         <form id="chatForm" style="display:flex;gap:8px">
-          <input class="input" id="chatInput" type="text" placeholder="Pergunte sobre prazo, aportes, juros..." style="flex:1" />
+          <input class="input" id="chatInput" type="text" placeholder="Pergunte sobre prazo, investimentos, juros..." style="flex:1" />
           <button class="btn btn-primary" type="submit">Enviar</button>
         </form>
       </section>
@@ -1423,7 +1452,7 @@ function renderGoals() {
     </section>
 
     <section class="card">
-      <h2 class="card-title">Ritmo de Aportes</h2>
+      <h2 class="card-title">Ritmo de Investimentos</h2>
       <div class="input-row">
         <div class="field">
           <label for="goalMonthlyInput">Meta mensal (R$)</label>
@@ -1513,7 +1542,14 @@ function renderSettings() {
           ).join("")}
         </div>
       </div>
-      <button class="btn btn-primary btn-block" id="saveProfileBtn">Salvar Nome, E-mail e Perfil</button>
+      <button class="btn ${profileSavedFeedback ? "btn-saved" : "btn-primary"} btn-block" id="saveProfileBtn">
+        ${profileSavedFeedback ? `${ICONS.checkCircle}<span>Perfil salvo!</span>` : "Salvar perfil"}
+      </button>
+      ${profileSavedFeedback ? `
+        <div class="inline-saved-feedback" id="profileSavedFeedbackBox" role="status">
+          ${ICONS.checkCircle}<span>Alterações salvas com sucesso!</span>
+        </div>
+      ` : ""}
     </section>
 
     <section class="card">
@@ -1528,7 +1564,7 @@ function renderSettings() {
         }).join("")}
       </div>
       <div class="field">
-        <label for="settingDefaultCat">Categoria padrão para aportes rápidos</label>
+        <label for="settingDefaultCat">Categoria padrão para investimentos rápidos</label>
         <select class="select" id="settingDefaultCat">
           ${ASSET_CATEGORIES.filter((c) => p.enabledCategories.includes(c.id)).map((c) =>
             `<option value="${c.id}" ${p.defaultCategory === c.id ? "selected" : ""}>${escapeHtml(c.name)}</option>`
@@ -1580,7 +1616,7 @@ function renderSettings() {
           <h2 class="card-title">${currentUser ? "Conta Google sincronizada" : "Conta e Sincronização"}</h2>
           <p class="card-sub">${currentUser
             ? `Sincronizado em tempo real com ${escapeHtml(currentUser.email || "sua conta Google")} (mesmo banco do app Android).`
-            : "Conecte sua conta Google para sincronizar aportes, fases e preferências com o app Android."}</p>
+            : "Conecte sua conta Google para sincronizar investimentos, fases e preferências com o app Android."}</p>
         </div>
         <span class="badge ${currentUser ? "badge-emerald" : "badge-cyan"}">${currentUser ? "Nuvem OK" : "Local"}</span>
       </div>
@@ -1605,7 +1641,7 @@ function bindOverviewEvents() {
         amountCents: cents,
         category: state.profile.defaultCategory,
         phase,
-        note: "Aporte rápido",
+        note: "Investimento rápido",
         investedDateMillis: Date.now(),
         monthKey: currentMonthKey()
       });
@@ -1621,6 +1657,11 @@ function bindOverviewEvents() {
       mentorSubTab = "tips";
       setTab("mentor");
     };
+  }
+
+  const overviewOpenTxBtn = document.getElementById("overviewOpenTxBtn");
+  if (overviewOpenTxBtn) {
+    overviewOpenTxBtn.onclick = () => setTab("transactions");
   }
 
   document.querySelectorAll("[data-cal-mode]").forEach((btn) => {
@@ -1690,7 +1731,7 @@ function bindOverviewEvents() {
         amountCents: amt,
         category: state.profile.defaultCategory,
         phase,
-        note: `Aporte mensal (${formatMonthLabel(mk)})`,
+        note: `Investimento mensal (${formatMonthLabel(mk)})`,
         investedDateMillis: monthKeyToMillis(mk),
         monthKey: mk,
         monthlyPlanKey: mk
@@ -1835,7 +1876,7 @@ function bindMentorEvents(metrics) {
       const tip = {
         id: uid("tip"),
         title: `Simulação: meta em ${suite.customScenario.completionDateLabel}`,
-        summary: `Aportando ${formatBrlWhole(simParams.monthlyContributionCents)}/mês a ${simParams.annualYieldPercent.toFixed(1).replace(".", ",")}% a.a., você acumula ${formatBrl(suite.customScenario.interestEarnedAtGoalCents)} só de juros e economiza ${suite.monthsSavedByInterest} meses.`,
+        summary: `Investindo ${formatBrlWhole(simParams.monthlyContributionCents)}/mês a ${simParams.annualYieldPercent.toFixed(1).replace(".", ",")}% a.a., você acumula ${formatBrl(suite.customScenario.interestEarnedAtGoalCents)} só de juros e economiza ${suite.monthsSavedByInterest} meses.`,
         actionStep: `Se acelerar +R$ 150/mês, antecipa para ${suite.boostScenario.completionDateLabel}.`,
         focusTopic: "Análise de Simulação",
         estimatedImpact: `Renda passiva na meta: ${formatBrl(suite.customScenario.estimatedMonthlyPassiveCents)}/mês`,
@@ -2094,7 +2135,13 @@ function bindSettingsEvents() {
       state.profile.investorName = nVal;
       state.profile.payerEmail = eVal;
       syncProfileNow();
-      showToast("Nome, e-mail e perfil salvos!");
+      profileSavedFeedback = true;
+      if (profileSavedTimer) clearTimeout(profileSavedTimer);
+      profileSavedTimer = setTimeout(() => {
+        profileSavedFeedback = false;
+        if (currentTab === "settings") render();
+      }, 2800);
+      showToast("Perfil salvo com sucesso!");
       render();
     };
   }
@@ -2205,7 +2252,7 @@ function bindSettingsEvents() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `meta10k-aportes-${currentMonthKey()}.csv`;
+      a.download = `meta10k-investimentos-${currentMonthKey()}.csv`;
       a.click();
       URL.revokeObjectURL(url);
       showToast("Planilha CSV exportada!");
@@ -2235,7 +2282,7 @@ function bindSettingsEvents() {
     seedBtn.onclick = () => {
       state.contributions = createDemoContributions();
       persist();
-      showToast("Aportes de exemplo carregados!");
+      showToast("Investimentos de exemplo carregados!");
       render();
     };
   }
@@ -2243,7 +2290,7 @@ function bindSettingsEvents() {
   const resetBtn = document.getElementById("resetAllDataBtn");
   if (resetBtn) {
     resetBtn.onclick = () => {
-      if (confirm("Tem certeza? Isso apagará seus aportes, fases e configurações neste navegador.")) {
+      if (confirm("Tem certeza? Isso apagará seus investimentos, fases e configurações neste navegador.")) {
         state = createDefaultState();
         simParams.monthlyContributionCents = state.profile.monthlyGoalCents;
         persist();
@@ -2252,6 +2299,455 @@ function bindSettingsEvents() {
       }
     };
   }
+}
+
+const TX_SORT_MODES = [
+  { id: "NEWEST", label: "Mais recentes" },
+  { id: "OLDEST", label: "Mais antigos" },
+  { id: "HIGHEST", label: "Maior valor" },
+  { id: "LOWEST", label: "Menor valor" }
+];
+
+function formatDateTimePt(millis) {
+  const d = new Date(millis);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  const hh = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm}/${yyyy} • ${hh}:${min}`;
+}
+
+function parseWebTransaction(c) {
+  const note = String(c.note || "");
+  const isMp = /pago via mp/i.test(note);
+  const isPix = isMp && /pix/i.test(note);
+  const is141 = /dep[oó]sito\s+#\d+\s+do\s+calend[aá]rio/i.test(note);
+  const isMonthly = /aporte mensal|investimento mensal/i.test(note);
+
+  let originKey = "MANUAL";
+  let originLabel = "Manual";
+  let originBadge = "Manual";
+  let originColor = "var(--cyan)";
+  let originIcon = ICONS.wallet;
+
+  if (isPix) {
+    originKey = "PIX";
+    originLabel = "MP • Pix";
+    originBadge = "MP • Pix";
+    originColor = "var(--emerald-bright)";
+    originIcon = ICONS.verified;
+  } else if (isMp) {
+    originKey = "MP";
+    originLabel = "MP • Online";
+    originBadge = "Pago via MP";
+    originColor = "var(--emerald-bright)";
+    originIcon = ICONS.verified;
+  } else if (is141) {
+    originKey = "141";
+    originLabel = "Calendário 1–141";
+    originBadge = "1–141";
+    originColor = "var(--gold-bright)";
+    originIcon = ICONS.calendar;
+  } else if (isMonthly) {
+    originKey = "MONTHLY";
+    originLabel = "Plano Mensal";
+    originBadge = "Mensal";
+    originColor = "var(--cyan)";
+    originIcon = ICONS.calendar;
+  }
+
+  const pidMatch = isMp ? note.match(/#(\d{4,30})/) : null;
+  const paymentId = pidMatch ? pidMatch[1] : null;
+  const dt = new Date(c.investedDateMillis);
+  const monthKey = c.monthKey || `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+
+  return {
+    c,
+    originKey,
+    originLabel,
+    originBadge,
+    originColor,
+    originIcon,
+    isMp,
+    paymentId,
+    monthKey,
+    dateTimeText: formatDateTimePt(c.investedDateMillis)
+  };
+}
+
+function filterAndSortTransactions(allTx) {
+  const q = txSearch.trim().toLowerCase();
+  const matched = allTx.filter((tx) => {
+    const c = tx.c;
+    const okOrigin = txOriginFilter === "ALL"
+      ? true
+      : txOriginFilter === "MP"
+        ? tx.isMp
+        : tx.originKey === txOriginFilter;
+    if (!okOrigin) return false;
+    if (txCatFilter !== "ALL" && c.category !== txCatFilter) return false;
+    if (!q) return true;
+    const catName = getCategory(c.category).name.toLowerCase();
+    const brl = formatBrl(c.amountCents).toLowerCase();
+    const plain = String(Math.round(c.amountCents / 100));
+    return (
+      String(c.note || "").toLowerCase().includes(q) ||
+      catName.includes(q) ||
+      brl.includes(q) ||
+      plain.includes(q) ||
+      tx.originLabel.toLowerCase().includes(q) ||
+      tx.dateTimeText.toLowerCase().includes(q) ||
+      (tx.paymentId && tx.paymentId.includes(q))
+    );
+  });
+
+  if (txSortMode === "OLDEST") return matched.sort((a, b) => a.c.investedDateMillis - b.c.investedDateMillis);
+  if (txSortMode === "HIGHEST") return matched.sort((a, b) => b.c.amountCents - a.c.amountCents);
+  if (txSortMode === "LOWEST") return matched.sort((a, b) => a.c.amountCents - b.c.amountCents);
+  return matched.sort((a, b) => b.c.investedDateMillis - a.c.investedDateMillis);
+}
+
+function renderTxRowHtml(tx) {
+  const c = tx.c;
+  const cat = getCategory(c.category);
+  const phaseBadge = c.phase === "META_2027"
+    ? `<span class="badge badge-gold" style="padding:2px 6px;font-size:0.65rem">F2+</span>`
+    : `<span class="badge badge-emerald" style="padding:2px 6px;font-size:0.65rem">F1</span>`;
+  return `
+    <div class="tx-row-card" data-open-tx="${escapeHtml(c.id)}">
+      <div class="tx-origin-circle" style="background:color-mix(in srgb, ${tx.originColor} 16%, transparent);color:${tx.originColor}">
+        ${tx.originIcon}
+      </div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+          <strong class="mono" style="color:var(--emerald-bright);font-size:0.95rem">${state.profile.hideBalances ? "R$ •••••" : `+ ${formatBrl(c.amountCents)}`}</strong>
+          <span class="badge" style="background:color-mix(in srgb, ${tx.originColor} 16%, transparent);color:${tx.originColor};padding:2px 6px;font-size:0.65rem">${escapeHtml(tx.originBadge)}</span>
+          ${phaseBadge}
+        </div>
+        <div style="font-size:0.78rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(cat.name)} • ${escapeHtml(tx.dateTimeText)}</div>
+        ${(c.note || tx.paymentId) ? `<div style="font-size:0.75rem;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(c.note || `ID #${tx.paymentId}`)}</div>` : ""}
+      </div>
+      <button type="button" class="icon-btn" data-tx-edit="${escapeHtml(c.id)}" aria-label="Editar transação">${ICONS.edit}</button>
+      <button type="button" class="icon-btn danger" data-tx-del="${escapeHtml(c.id)}" aria-label="Excluir transação">${ICONS.trash}</button>
+    </div>
+  `;
+}
+
+function renderTxListSection(allTx) {
+  const filtered = filterAndSortTransactions(allTx);
+  const filteredTotal = filtered.reduce((s, tx) => s + tx.c.amountCents, 0);
+  const hasFilters = txSearch.trim().length > 0 || txOriginFilter !== "ALL" || txCatFilter !== "ALL";
+  const sortLabel = (TX_SORT_MODES.find((m) => m.id === txSortMode) || TX_SORT_MODES[0]).label;
+
+  const summaryBar = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+      <span class="mono" style="font-size:0.74rem;color:${hasFilters ? "var(--emerald-bright)" : "var(--text-secondary)"}">${filtered.length} ${filtered.length === 1 ? "transação" : "transações"} • ${money(filteredTotal)}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        ${hasFilters ? `<button type="button" class="btn btn-sm btn-outline" id="txResetFiltersBtn">Limpar</button>` : ""}
+        <button type="button" class="btn btn-sm btn-outline" id="txSortBtn">${ICONS.sort}<span>${escapeHtml(sortLabel)}</span></button>
+      </div>
+    </div>
+  `;
+
+  if (filtered.length === 0) {
+    return `${summaryBar}<div class="deposit-empty">Nenhum resultado para esse filtro. Tente outro termo de busca ou limpe os filtros ativos.</div>`;
+  }
+
+  if (txSortMode === "NEWEST" || txSortMode === "OLDEST") {
+    const groups = new Map();
+    filtered.forEach((tx) => {
+      if (!groups.has(tx.monthKey)) groups.set(tx.monthKey, []);
+      groups.get(tx.monthKey).push(tx);
+    });
+    const sections = [];
+    groups.forEach((list, mk) => {
+      const mSum = list.reduce((s, tx) => s + tx.c.amountCents, 0);
+      sections.push(`
+        <div class="tx-month-header">
+          <span class="tx-month-title">${escapeHtml(formatMonthLabel(mk))}</span>
+          <span class="mono" style="font-size:0.78rem;font-weight:700;color:var(--emerald-bright)">${money(mSum)}</span>
+        </div>
+        ${list.map(renderTxRowHtml).join("")}
+      `);
+    });
+    return `${summaryBar}${sections.join("")}`;
+  }
+
+  return `${summaryBar}${filtered.map(renderTxRowHtml).join("")}`;
+}
+
+function renderTransactions(metrics) {
+  const allTx = metrics.contributions.map(parseWebTransaction);
+  const mpCount = allTx.filter((t) => t.isMp).length;
+  const avgTicket = allTx.length ? Math.round(allTx.reduce((s, t) => s + t.c.amountCents, 0) / allTx.length) : 0;
+  const catIds = [...new Set(metrics.contributions.map((c) => c.category))];
+
+  return `
+    <section class="sim-hero-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <span class="card-title-row" style="color:var(--emerald-bright);font-size:0.72rem;font-weight:700;letter-spacing:0.08em">
+          ${ICONS.receipt}<span>RESUMO DO EXTRATO</span>
+        </span>
+        ${allTx.length > 0 ? `<button type="button" class="btn btn-sm btn-outline-emerald" id="exportTxCsvBtn">${ICONS.download}<span>CSV</span></button>` : ""}
+      </div>
+      <div>
+        <div class="mono" style="font-size:1.65rem;font-weight:700;color:var(--text)">${money(metrics.totalInvestedCents)}</div>
+        <div style="font-size:0.8rem;color:var(--text-secondary)">Total acumulado em depósitos registrados</div>
+      </div>
+      <div class="sim-pill-row">
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">Transações</span>
+          <span class="sim-mini-pill-val" style="color:var(--cyan)">${allTx.length}</span>
+        </div>
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">Via MP</span>
+          <span class="sim-mini-pill-val" style="color:var(--emerald-bright)">${mpCount}</span>
+        </div>
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">Ticket médio</span>
+          <span class="sim-mini-pill-val" style="color:var(--gold-bright)">${state.profile.hideBalances ? "••••" : formatBrlCompact(avgTicket)}</span>
+        </div>
+      </div>
+    </section>
+
+    ${allTx.length === 0
+      ? `
+        <section class="card" style="align-items:center;text-align:center;padding:28px 18px">
+          <span style="color:var(--text-muted);display:inline-flex">${ICONS.receipt}</span>
+          <h2 class="card-title">Nenhuma transação registrada</h2>
+          <p class="card-sub">Todos os depósitos feitos via Mercado Pago, calendário ou investimento manual aparecerão aqui com histórico completo.</p>
+        </section>
+      `
+      : `
+        <div class="deposit-search-wrap">
+          <span class="deposit-search-icon">${ICONS.search}</span>
+          <input class="input deposit-search-input" id="txSearchInput" type="text" maxlength="50" placeholder="Buscar por valor, #ID, nota ou data..." value="${escapeHtml(txSearch)}" aria-label="Buscar transação" />
+          <button type="button" class="deposit-search-clear ${txSearch ? "" : "hidden"}" id="txSearchClear" aria-label="Limpar busca">×</button>
+        </div>
+        <div class="chip-row" aria-label="Filtrar por origem">
+          ${[
+            ["ALL", `Todas (${allTx.length})`],
+            ["MP", `Pago via MP (${mpCount})`],
+            ["PIX", "Pix"],
+            ["141", "1–141"],
+            ["MONTHLY", "Mensal"],
+            ["MANUAL", "Manual"]
+          ].map(([k, lbl]) => `<button type="button" class="chip ${txOriginFilter === k ? "selected" : ""}" data-tx-origin="${k}">${escapeHtml(lbl)}</button>`).join("")}
+        </div>
+        ${catIds.length > 1 ? `
+          <div class="chip-row" aria-label="Filtrar por categoria">
+            ${catIds.map((id) => {
+              const cat = getCategory(id);
+              return `<button type="button" class="chip ${txCatFilter === id ? "selected" : ""}" data-tx-cat="${escapeHtml(id)}"><span class="cat-dot" style="background:${cat.color};width:8px;height:8px"></span>${escapeHtml(cat.short)}</button>`;
+            }).join("")}
+          </div>
+        ` : ""}
+        <div id="txListContainer" style="display:flex;flex-direction:column;gap:8px">
+          ${renderTxListSection(allTx)}
+        </div>
+      `}
+  `;
+}
+
+function closeTxDetailModal() {
+  if (txDetailModal) txDetailModal.classList.add("hidden");
+}
+
+function openTxDetailModal(tx) {
+  if (!txDetailModal || !txDetailModalBody) return;
+  const c = tx.c;
+  const cat = getCategory(c.category);
+  txDetailModalBody.innerHTML = `
+    <div class="mono" style="font-size:1.5rem;font-weight:700;color:var(--emerald-bright)">${money(c.amountCents)}</div>
+    <div style="border-top:1px solid var(--outline-subtle);padding-top:10px;display:flex;flex-direction:column;gap:10px">
+      <div class="tx-detail-row"><span class="tx-detail-label">Data e hora</span><span class="tx-detail-val">${escapeHtml(tx.dateTimeText)}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Origem / Método</span><span class="tx-detail-val">${escapeHtml(tx.originLabel)}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Categoria</span><span class="tx-detail-val">${escapeHtml(cat.name)}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Etapa</span><span class="tx-detail-val">${c.phase === "META_2027" ? "Fase 2+ (F2+)" : "Fase 1 (F1)"}</span></div>
+      ${tx.paymentId ? `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <div class="tx-detail-row"><span class="tx-detail-label">ID Mercado Pago</span><span class="tx-detail-val mono">#${escapeHtml(tx.paymentId)}</span></div>
+          <button type="button" class="btn btn-sm btn-outline-emerald" id="txCopyPidBtn">${ICONS.copy}<span>Copiar</span></button>
+        </div>
+      ` : ""}
+      ${c.note ? `<div class="tx-detail-row"><span class="tx-detail-label">Observação</span><span class="tx-detail-val">${escapeHtml(c.note)}</span></div>` : ""}
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">
+      <button type="button" class="btn btn-danger" id="txDetailDeleteBtn">Excluir</button>
+      <button type="button" class="btn btn-outline" id="txDetailCloseBtn">Fechar</button>
+      <button type="button" class="btn btn-primary" id="txDetailEditBtn">Editar</button>
+    </div>
+  `;
+  txDetailModal.classList.remove("hidden");
+
+  const copyBtn = document.getElementById("txCopyPidBtn");
+  if (copyBtn && tx.paymentId) {
+    copyBtn.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(tx.paymentId);
+        showToast(`ID #${tx.paymentId} copiado!`);
+      } catch {
+        showToast(`ID: #${tx.paymentId}`);
+      }
+    };
+  }
+  const closeBtn = document.getElementById("txDetailCloseBtn");
+  if (closeBtn) closeBtn.onclick = closeTxDetailModal;
+  const editBtn = document.getElementById("txDetailEditBtn");
+  if (editBtn) {
+    editBtn.onclick = () => {
+      closeTxDetailModal();
+      openContribModal(c);
+    };
+  }
+  const delBtn = document.getElementById("txDetailDeleteBtn");
+  if (delBtn) {
+    delBtn.onclick = () => {
+      closeTxDetailModal();
+      deleteContribWithUndo(c.id);
+    };
+  }
+}
+
+function deleteContribWithUndo(delId) {
+  const idx = state.contributions.findIndex((c) => c.id === delId);
+  if (idx < 0) return;
+  const [removed] = state.contributions.splice(idx, 1);
+  syncDeleteContribution(delId);
+  showToast(
+    "Investimento removido.",
+    "Desfazer",
+    () => {
+      state.contributions.splice(Math.min(idx, state.contributions.length), 0, removed);
+      syncCreateContribution(removed);
+      showToast("Investimento restaurado!");
+      render();
+    },
+    6000
+  );
+  render();
+}
+
+function bindTxListEvents(allTx) {
+  const resetBtn = document.getElementById("txResetFiltersBtn");
+  if (resetBtn) {
+    resetBtn.onclick = () => {
+      txSearch = "";
+      txOriginFilter = "ALL";
+      txCatFilter = "ALL";
+      render();
+    };
+  }
+
+  const sortBtn = document.getElementById("txSortBtn");
+  if (sortBtn) {
+    sortBtn.onclick = () => {
+      const idx = TX_SORT_MODES.findIndex((m) => m.id === txSortMode);
+      txSortMode = TX_SORT_MODES[(idx + 1) % TX_SORT_MODES.length].id;
+      const container = document.getElementById("txListContainer");
+      if (container) {
+        container.innerHTML = renderTxListSection(allTx);
+        bindTxListEvents(allTx);
+      }
+    };
+  }
+
+  document.querySelectorAll("[data-tx-edit]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const item = state.contributions.find((c) => c.id === btn.dataset.txEdit);
+      if (item) openContribModal(item);
+    };
+  });
+
+  document.querySelectorAll("[data-tx-del]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      deleteContribWithUndo(btn.dataset.txDel);
+    };
+  });
+
+  document.querySelectorAll("[data-open-tx]").forEach((row) => {
+    row.onclick = () => {
+      const tx = allTx.find((t) => t.c.id === row.dataset.openTx);
+      if (tx) openTxDetailModal(tx);
+    };
+  });
+}
+
+function bindTransactionsEvents(metrics) {
+  const allTx = metrics.contributions.map(parseWebTransaction);
+
+  const exportBtn = document.getElementById("exportTxCsvBtn");
+  if (exportBtn) {
+    exportBtn.onclick = () => {
+      const items = filterAndSortTransactions(allTx);
+      const rows = [["data_hora", "valor_brl", "categoria", "fase", "origem", "id_pagamento", "observacao"]];
+      items.forEach((tx) => {
+        const c = tx.c;
+        const val = (c.amountCents / 100).toFixed(2).replace(".", ",");
+        const cat = getCategory(c.category).name.replace(/"/g, '""');
+        const phase = c.phase === "META_2027" ? "F2+" : "F1";
+        const note = String(c.note || "").replace(/"/g, '""');
+        rows.push([tx.dateTimeText, val, `"${cat}"`, phase, tx.originLabel, tx.paymentId || "", `"${note}"`]);
+      });
+      const csv = "\uFEFF" + rows.map((r) => r.join(";")).join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meta10k-transacoes-${currentMonthKey()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Extrato CSV exportado!");
+    };
+  }
+
+  const searchInput = document.getElementById("txSearchInput");
+  const searchClear = document.getElementById("txSearchClear");
+  const refreshListOnly = () => {
+    const container = document.getElementById("txListContainer");
+    if (container) {
+      container.innerHTML = renderTxListSection(allTx);
+      bindTxListEvents(allTx);
+    }
+  };
+  if (searchInput) {
+    searchInput.oninput = () => {
+      txSearch = searchInput.value.slice(0, 50);
+      if (searchClear) searchClear.classList.toggle("hidden", !txSearch);
+      refreshListOnly();
+    };
+  }
+  if (searchClear) {
+    searchClear.onclick = () => {
+      txSearch = "";
+      if (searchInput) {
+        searchInput.value = "";
+        searchInput.focus();
+      }
+      searchClear.classList.add("hidden");
+      refreshListOnly();
+    };
+  }
+
+  document.querySelectorAll("[data-tx-origin]").forEach((btn) => {
+    btn.onclick = () => {
+      txOriginFilter = btn.dataset.txOrigin || "ALL";
+      render();
+    };
+  });
+
+  document.querySelectorAll("[data-tx-cat]").forEach((btn) => {
+    btn.onclick = () => {
+      const cid = btn.dataset.txCat || "ALL";
+      txCatFilter = txCatFilter === cid ? "ALL" : cid;
+      render();
+    };
+  });
+
+  bindTxListEvents(allTx);
 }
 
 function render() {
@@ -2268,6 +2764,9 @@ function render() {
   } else if (currentTab === "goals") {
     appContent.innerHTML = renderGoals();
     bindGoalsEvents();
+  } else if (currentTab === "transactions") {
+    appContent.innerHTML = renderTransactions(metrics);
+    bindTransactionsEvents(metrics);
   } else {
     appContent.innerHTML = renderSettings();
     bindSettingsEvents();
@@ -2280,6 +2779,13 @@ togglePrivacyBtn.onclick = () => {
   persist();
   render();
 };
+if (openTransactionsTopBtn) openTransactionsTopBtn.onclick = () => setTab("transactions");
+if (closeTxDetailModalBtn) closeTxDetailModalBtn.onclick = closeTxDetailModal;
+if (txDetailModal) {
+  txDetailModal.addEventListener("click", (e) => {
+    if (e.target === txDetailModal) closeTxDetailModal();
+  });
+}
 openSettingsTopBtn.onclick = () => setTab("settings");
 fabAddBtn.onclick = () => openContribModal(null);
 
@@ -2318,7 +2824,7 @@ contribForm.onsubmit = (e) => {
       .map((c) => (c.id === editingContribId ? { ...c, ...payload } : c))
       .sort((a, b) => b.investedDateMillis - a.investedDateMillis);
     syncUpdateContribution(updated);
-    showToast("Aporte atualizado!");
+    showToast("Investimento atualizado!");
     closeContribModal();
     render();
   } else {
@@ -2451,7 +2957,7 @@ function finalizeWebApprovedCheckout(paymentId, methodLabel) {
     applyWebDraftCalendarMetadata(checkoutDraft);
     syncCreateContribution(item);
     render();
-    showToast(`Pagamento aprovado! Aporte de ${formatBrl(item.amountCents)} salvo.`);
+    showToast(`Pagamento aprovado! Investimento de ${formatBrl(item.amountCents)} salvo.`);
   }
   clearPendingWebDraft();
   checkoutApprovedInfo = { paymentId, methodLabel };
@@ -2534,7 +3040,7 @@ async function requestWebPix(email) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         amountCents: checkoutDraft.amountCents,
-        description: `Aporte Meta 10K - ${cat.short}`,
+        description: `Investimento Meta 10K - ${cat.short}`,
         payerEmail: cleanEmail,
         payerName: state.profile.investorName || "",
         externalReference: `meta10k_web_${Date.now()}`
@@ -2576,7 +3082,7 @@ async function requestWebCheckoutPro(email) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         amountCents: checkoutDraft.amountCents,
-        description: `Aporte Meta 10K - ${cat.short}`,
+        description: `Investimento Meta 10K - ${cat.short}`,
         payerEmail: cleanEmail,
         externalReference: `meta10k_web_${Date.now()}`,
         backUrl
@@ -2661,7 +3167,7 @@ function renderCheckoutModal() {
 
   checkoutModalBody.innerHTML = `
     <div class="checkout-summary">
-      <span class="kpi-label">Resumo do aporte</span>
+      <span class="kpi-label">Resumo do investimento</span>
       <div class="mono" style="font-size:1.55rem;font-weight:800;color:var(--emerald-bright)">${formatBrl(checkoutDraft.amountCents)}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         <span class="badge badge-muted">${escapeHtml(cat.name)}</span>
@@ -2700,8 +3206,8 @@ function renderCheckoutModal() {
 
     <div class="mini-phase-card">
       <strong style="font-size:0.86rem">Já investiu direto na sua corretora?</strong>
-      <p class="card-sub">Registre este aporte no painel sem gerar cobrança no Mercado Pago.</p>
-      <button class="btn btn-outline btn-block" id="webManualSaveBtn">Registrar aporte manualmente</button>
+      <p class="card-sub">Registre este investimento no painel sem gerar cobrança no Mercado Pago.</p>
+      <button class="btn btn-outline btn-block" id="webManualSaveBtn">Registrar investimento manualmente</button>
     </div>
   `;
 
@@ -2736,7 +3242,7 @@ function renderCheckoutModal() {
     state.contributions.sort((a, b) => b.investedDateMillis - a.investedDateMillis);
     applyWebDraftCalendarMetadata(checkoutDraft);
     syncCreateContribution(item);
-    showToast(`Aporte de ${formatBrl(item.amountCents)} registrado manualmente!`);
+    showToast(`Investimento de ${formatBrl(item.amountCents)} registrado manualmente!`);
     closeCheckoutModal();
     render();
   };

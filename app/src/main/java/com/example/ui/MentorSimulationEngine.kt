@@ -361,7 +361,7 @@ object MentorSimulationEngine {
         val turboScenario = runScenario(
             id = "turbo",
             title = "Modo Turbo",
-            subtitle = "+50% no aporte + 13º anual",
+            subtitle = "+50% no investimento + 13º anual",
             tone = ScenarioTone.GOLD,
             currentBalanceCents = currentBalanceCents,
             phaseOneTargetCents = safePhaseOne,
@@ -376,7 +376,7 @@ object MentorSimulationEngine {
         val snowballScenario = runScenario(
             id = "snowball",
             title = "Bola de Neve",
-            subtitle = "Sobe o aporte +10% todo ano",
+            subtitle = "Sobe o investimento +10% todo ano",
             tone = ScenarioTone.VIOLET,
             currentBalanceCents = currentBalanceCents,
             phaseOneTargetCents = safePhaseOne,
@@ -390,7 +390,7 @@ object MentorSimulationEngine {
         val economicScenario = runScenario(
             id = "economic",
             title = "Modo Seguro",
-            subtitle = "-25% no aporte (se apertar)",
+            subtitle = "-25% no investimento (se apertar)",
             tone = ScenarioTone.CORAL,
             currentBalanceCents = currentBalanceCents,
             phaseOneTargetCents = safePhaseOne,

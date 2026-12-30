@@ -221,7 +221,7 @@ class LocalInvestmentRepository(
         investedDateMillis: Long
     ): Result<Unit> {
         if (amountCents !in 1L..1_000_000_000L) {
-            return Result.failure(IllegalArgumentException("Valor do aporte inválido."))
+            return Result.failure(IllegalArgumentException("Valor do investimento inválido."))
         }
         val safeMillis = investedDateMillis.coerceAtLeast(1L)
         val item = Contribution(
@@ -250,7 +250,7 @@ class LocalInvestmentRepository(
         investedDateMillis: Long
     ): Result<Unit> {
         if (amountCents !in 1L..1_000_000_000L) {
-            return Result.failure(IllegalArgumentException("Valor do aporte inválido."))
+            return Result.failure(IllegalArgumentException("Valor do investimento inválido."))
         }
         val safeMillis = investedDateMillis.coerceAtLeast(1L)
         val updated = _contributions.value.map { existing ->
@@ -438,7 +438,7 @@ class LocalInvestmentRepository(
                 amountCents = 45_000L,
                 category = AssetCategory.TESOURO_SELIC.name,
                 phase = GoalPhase.BASE_5K.name,
-                note = "Aporte inicial de teste",
+                note = "Investimento inicial de teste",
                 investedDateMillis = now - 90L * dayMs,
                 monthKey = currentMonthKey(now - 90L * dayMs),
                 createdAt = Timestamp.now(),
@@ -474,7 +474,7 @@ class LocalInvestmentRepository(
                 amountCents = 50_000L,
                 category = AssetCategory.TESOURO_SELIC.name,
                 phase = GoalPhase.BASE_5K.name,
-                note = "Aporte do mês",
+                note = "Investimento do mês",
                 investedDateMillis = now - 2L * dayMs,
                 monthKey = currentMonthKey(now - 2L * dayMs),
                 createdAt = Timestamp.now(),

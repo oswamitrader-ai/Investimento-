@@ -34,7 +34,14 @@ import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.NotificationsActive
@@ -70,8 +77,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -125,11 +136,13 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
     var isConnectingGoogle by remember { mutableStateOf(false) }
     var showExitConfirmDialog by remember { mutableStateOf(false) }
+    var profileSavedRecently by remember { mutableStateOf(false) }
 
     var investorName by remember(profile.investorName) {
         mutableStateOf(profile.investorName)
@@ -419,18 +432,29 @@ fun SettingsScreen(
                         color = TextSecondary
                     )
 
+                    val saveBtnColor by animateColorAsState(
+                        targetValue = if (profileSavedRecently) EmeraldBright else EmeraldPrimary,
+                        label = "save_profile_btn_color"
+                    )
+
                     Button(
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             persistSettings(
                                 name = investorName,
                                 email = payerEmail,
                                 invProfile = selectedProfile,
-                                feedback = "Nome, e-mail e perfil salvos!"
+                                feedback = "Perfil salvo com sucesso!"
                             )
+                            profileSavedRecently = true
+                            scope.launch {
+                                delay(2800)
+                                profileSavedRecently = false
+                            }
                         },
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = EmeraldPrimary,
+                            containerColor = saveBtnColor,
                             contentColor = MaterialTheme.colorScheme.onPrimary
                         ),
                         modifier = Modifier
@@ -438,10 +462,62 @@ fun SettingsScreen(
                             .height(48.dp)
                             .testTag("settings_save_profile_button")
                     ) {
-                        Text(
-                            text = "Salvar Nome, E-mail e Perfil",
-                            style = MaterialTheme.typography.labelLarge
-                        )
+                        AnimatedContent(
+                            targetState = profileSavedRecently,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            label = "save_profile_btn_content"
+                        ) { saved ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (saved) {
+                                    Icon(
+                                        imageVector = Icons.Filled.CheckCircle,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Text(
+                                    text = if (saved) "Perfil salvo!" else "Salvar perfil",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+                        }
+                    }
+
+                    AnimatedVisibility(
+                        visible = profileSavedRecently,
+                        enter = fadeIn(),
+                        exit = fadeOut()
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = EmeraldPrimary.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, EmeraldBright.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("settings_profile_saved_feedback")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.CheckCircle,
+                                    contentDescription = null,
+                                    tint = EmeraldBright,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "Alterações salvas com sucesso!",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = EmeraldBright
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -477,7 +553,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "Selecione os tipos de ativos que você utiliza. Eles aparecerão na tela de registro de aportes:",
+                        text = "Selecione os tipos de ativos que você utiliza. Eles aparecerão na tela de registro de investimentos:",
                         style = MaterialTheme.typography.bodySmall,
                         color = TextSecondary
                     )
@@ -512,7 +588,7 @@ fun SettingsScreen(
                                             defCat = updatedDefault,
                                             enabledCats = updatedEnabled,
                                             feedback = if (isEnabled) {
-                                                "${category.displayName} ocultado dos novos aportes."
+                                                "${category.displayName} ocultado dos novos investimentos."
                                             } else {
                                                 "${category.displayName} ativado!"
                                             }
@@ -557,7 +633,7 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = "Tipo padrão para Aporte Rápido e Calendário",
+                        text = "Tipo padrão para Investimento Rápido e Calendário",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -798,7 +874,7 @@ fun SettingsScreen(
                                     color = TextPrimary
                                 )
                                 Text(
-                                    text = "Lembrete diário para manter seus aportes",
+                                    text = "Lembrete diário para manter seus investimentos",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary
                                 )
@@ -1053,7 +1129,7 @@ fun SettingsScreen(
             textContentColor = TextSecondary,
             title = { Text("Sair do aplicativo?") },
             text = {
-                Text("Seus aportes, metas e preferências já estão salvos com segurança.")
+                Text("Seus investimentos, metas e preferências já estão salvos com segurança.")
             },
             confirmButton = {
                 Button(

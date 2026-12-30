@@ -14,8 +14,9 @@
     <string name="nav_tips">Mentor IA</string>
     <string name="nav_goals">Metas</string>
     <string name="nav_settings">Ajustes</string>
-    <string name="add_contribution">Novo Aporte</string>
-    <string name="notification_channel_name">Lembretes Diários de Aporte</string>
+    <string name="nav_transactions">Transações</string>
+    <string name="add_contribution">Novo Investimento</string>
+    <string name="notification_channel_name">Lembretes Diários de Investimento</string>
     <string name="notification_channel_desc">Notificações diárias motivacionais para manter sua constância rumo aos R$ 10 mil.</string>
     <string name="sign_out">Sair da conta</string>
 </resources>

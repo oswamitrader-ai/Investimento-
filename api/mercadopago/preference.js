@@ -44,7 +44,7 @@ module.exports = async function handler(req, res) {
   const body = typeof req.body === "object" && req.body !== null ? req.body : {};
   const amountCents = Number(body.amountCents);
   const payerEmail = String(body.payerEmail || "").trim();
-  const description = String(body.description || "Aporte Meta 10K").trim().slice(0, 80);
+  const description = String(body.description || "Investimento Meta 10K").trim().slice(0, 80);
   const externalRef = String(body.externalReference || `meta10k_${Date.now()}`).trim().slice(0, 64);
   const rawBackUrl = String(body.backUrl || "").trim();
   const safeBackUrl = isAllowedBackUrl(rawBackUrl) ? rawBackUrl : "";

@@ -140,13 +140,13 @@ fun AuthScreen(
                             icon = Icons.Filled.NotificationsActive,
                             tint = GoldSecondary,
                             title = "Lembretes diários de constância",
-                            subtitle = "Notificações no seu horário para manter o foco nos aportes."
+                            subtitle = "Notificações no seu horário para manter o foco nos investimentos."
                         )
                         AuthFeatureRow(
                             icon = Icons.Filled.CloudOff,
                             tint = EmeraldPrimary,
                             title = "Funciona offline e na nuvem",
-                            subtitle = "Registre seus aportes a qualquer hora e sincronize quando quiser."
+                            subtitle = "Registre seus investimentos a qualquer hora e sincronize quando quiser."
                         )
                     }
                 }

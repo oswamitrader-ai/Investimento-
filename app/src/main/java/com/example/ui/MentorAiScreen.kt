@@ -269,7 +269,7 @@ private fun buildSimulationContextSummary(
     appendLine("Patrimônio atual: ${FormatUtils.formatBrl(metrics.totalInvestedCents)}")
     appendLine("Meta 1º Marco: ${FormatUtils.formatBrl(metrics.profile.phaseOneTargetCents)} | Meta Total: ${FormatUtils.formatBrl(metrics.profile.totalTargetCents)}")
     appendLine("Média mensal real registrada: ${FormatUtils.formatBrl(metrics.averageMonthlyCents)} (${metrics.distinctActiveMonths} meses ativos)")
-    appendLine("Parâmetros do simulador: aporte ${FormatUtils.formatBrl(suite.params.monthlyContributionCents)}/mês, rentabilidade ${MentorSimulationEngine.formatYield(suite.params.annualYieldPercent)}, bônus 13º dez ${FormatUtils.formatBrl(suite.params.annualBonusCents)}, extra hoje ${FormatUtils.formatBrl(suite.params.oneTimeBoostCents)}")
+    appendLine("Parâmetros do simulador: investimento ${FormatUtils.formatBrl(suite.params.monthlyContributionCents)}/mês, rentabilidade ${MentorSimulationEngine.formatYield(suite.params.annualYieldPercent)}, bônus 13º dez ${FormatUtils.formatBrl(suite.params.annualBonusCents)}, extra hoje ${FormatUtils.formatBrl(suite.params.oneTimeBoostCents)}")
     appendLine("Cenários calculados:")
     suite.allScenarios.forEach { sc ->
         appendLine("- ${sc.title}: bate a meta em ${sc.completionDateLabel} (${sc.monthsToGoal ?: ">180"} meses) | Juros acumulados: ${FormatUtils.formatBrl(sc.interestEarnedAtGoalCents)} | Pós-meta +12m: ${FormatUtils.formatBrl(sc.postGoal12mBalanceCents)}")

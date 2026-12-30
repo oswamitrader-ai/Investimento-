@@ -62,7 +62,7 @@ class FinancialAiRepository {
             "verdict" to Schema.string(description = "Diagnóstico direto sobre os cenários simulados (2 a 3 frases)"),
             "bestScenarioName" to Schema.string(description = "Nome exato do melhor cenário recomendado"),
             "bestScenarioReason" to Schema.string(description = "Por que este cenário é o equilíbrio ideal (1 a 2 frases)"),
-            "hiddenOpportunity" to Schema.string(description = "Alavanca pouco óbvia para antecipar a data (ex: 13º, aporte diário, juros compostos)"),
+            "hiddenOpportunity" to Schema.string(description = "Alavanca pouco óbvia para antecipar a data (ex: 13º, investimento diário, juros compostos)"),
             "weeklyMission" to Schema.string(description = "Uma missão prática para os próximos 7 dias"),
             "riskAlert" to Schema.string(description = "Ponto de atenção ou risco que pode atrasar a data projetada"),
             "estimatedBoost" to Schema.string(description = "Ex: 'Antecipa em 4 meses' ou '+R$ 1.250 em juros'"),
@@ -209,10 +209,10 @@ class FinancialAiRepository {
             if (investorName.isNotBlank()) {
                 appendLine("- Nome do investidor: ${investorName.trim()}")
             }
-            appendLine("- Total já investido: $totalStr ($contributionsCount aportes registrados)")
+            appendLine("- Total já investido: $totalStr ($contributionsCount investimentos registrados)")
             appendLine("- Meta Fase 1: $phaseOneStr | Meta Total (Fase 1 + 2027): $totalTargetStr")
             appendLine("- Situação atual: $phaseStatus | Falta para 100%: $remainingStr")
-            appendLine("- Meta de aporte mensal planejada: $monthlyStr")
+            appendLine("- Meta de investimento mensal planejada: $monthlyStr")
             appendLine("- Perfil de investidor: ${investorProfile.displayName} (${investorProfile.description})")
             appendLine("- Tipos de investimento selecionados pelo usuário: ${enabledCategories.joinToString(", ") { it.displayName }}")
             appendLine("- Categoria mais usada até agora: ${topCategory?.displayName ?: "Ainda não iniciou"}")
@@ -245,7 +245,7 @@ class FinancialAiRepository {
             summary = json.optString("summary", "").ifBlank {
                 throw IllegalStateException("Resposta incompleta do modelo.")
             }.take(800),
-            actionStep = json.optString("actionStep", "Separe seu próximo aporte logo ao receber.").take(400),
+            actionStep = json.optString("actionStep", "Separe seu próximo investimento logo ao receber.").take(400),
             estimatedImpact = json.optString("estimatedImpact", "Acelera sua meta 2027").take(120),
             focusTopic = focusTopic
         )
@@ -307,7 +307,7 @@ class FinancialAiRepository {
             weeklyMission = json.optString("weeklyMission", "").take(300),
             riskAlert = json.optString("riskAlert", "").take(300),
             estimatedBoost = json.optString("estimatedBoost", "").take(100),
-            tacticalTips = tips.ifEmpty { listOf("Automatize seu aporte mensal no início do mês.") }
+            tacticalTips = tips.ifEmpty { listOf("Automatize seu investimento mensal no início do mês.") }
         )
     }
 

@@ -214,7 +214,7 @@ class InvestmentRepository(
         var docPath = "users/unauthenticated/contributions"
         return try {
             val uid = requireUserId()
-            require(amountCents in 1L..1_000_000_000L) { "Valor do aporte inválido." }
+            require(amountCents in 1L..1_000_000_000L) { "Valor do investimento inválido." }
             val cleanNote = note.trim().take(120)
             val safeDateMillis = investedDateMillis.coerceAtLeast(1L)
             val monthKey = currentMonthKey(safeDateMillis)
@@ -260,8 +260,8 @@ class InvestmentRepository(
         var docPath = "users/unauthenticated/contributions/$contributionId"
         return try {
             val uid = requireUserId()
-            require(contributionId.isNotBlank()) { "ID do aporte inválido." }
-            require(amountCents in 1L..1_000_000_000L) { "Valor do aporte inválido." }
+            require(contributionId.isNotBlank()) { "ID do investimento inválido." }
+            require(amountCents in 1L..1_000_000_000L) { "Valor do investimento inválido." }
             val cleanNote = note.trim().take(120)
             val safeDateMillis = investedDateMillis.coerceAtLeast(1L)
             val monthKey = currentMonthKey(safeDateMillis)
@@ -299,7 +299,7 @@ class InvestmentRepository(
         var docPath = "users/unauthenticated/contributions/$contributionId"
         return try {
             val uid = requireUserId()
-            require(contributionId.isNotBlank()) { "ID do aporte inválido." }
+            require(contributionId.isNotBlank()) { "ID do investimento inválido." }
             val docRef = db.collection("users").document(uid)
                 .collection("contributions").document(contributionId)
             docPath = docRef.path
@@ -537,8 +537,8 @@ class InvestmentRepository(
             val payload = mapOf(
                 "userId" to uid,
                 "title" to title.trim().ifBlank { "Dica de Investimento" }.take(120),
-                "summary" to summary.trim().ifBlank { "Mantenha seus aportes regulares." }.take(800),
-                "actionStep" to actionStep.trim().ifBlank { "Registre seu próximo aporte esta semana." }.take(400),
+                "summary" to summary.trim().ifBlank { "Mantenha seus investimentos regulares." }.take(800),
+                "actionStep" to actionStep.trim().ifBlank { "Registre seu próximo investimento esta semana." }.take(400),
                 "focusTopic" to focusTopic.trim().ifBlank { "Estratégia" }.take(80),
                 "estimatedImpact" to estimatedImpact.trim().ifBlank { "Acelera sua meta 2027" }.take(120),
                 "bookmarked" to false,

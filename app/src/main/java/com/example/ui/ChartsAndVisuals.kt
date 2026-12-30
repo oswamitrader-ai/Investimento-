@@ -606,7 +606,7 @@ fun CumulativeGrowthLineChart(
             }
 
             if (points.isEmpty() || points.all { it.cumulativeCents == 0L }) {
-                EmptyChartHint("Registre seu primeiro aporte para ver a curva de evolução.")
+                EmptyChartHint("Registre seu primeiro investimento para ver a curva de evolução.")
             } else {
                 val maxChartCents = maxOf(
                     totalTargetCents,
@@ -764,7 +764,7 @@ fun MonthlyContributionBarChart(
             ) {
                 Column {
                     Text(
-                        text = "Aportes por Mês",
+                        text = "Investimentos por Mês",
                         style = MaterialTheme.typography.titleLarge,
                         color = TextPrimary
                     )
@@ -777,7 +777,7 @@ fun MonthlyContributionBarChart(
             }
 
             if (points.isEmpty() || points.all { it.totalCents == 0L }) {
-                EmptyChartHint("Seus aportes mensais aparecerão em barras comparativas aqui.")
+                EmptyChartHint("Seus investimentos mensais aparecerão em barras comparativas aqui.")
             } else {
                 val maxBarCents = maxOf(
                     monthlyGoalCents,
