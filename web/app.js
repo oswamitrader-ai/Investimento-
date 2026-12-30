@@ -63,7 +63,17 @@ const ICONS = {
   bookmark: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
   bookmarkFill: `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
   plus: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
-  search: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`
+  search: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+  calendar: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
+  trendingUp: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>`,
+  award: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>`,
+  checkCircle: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+  flag: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+  sparkles: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/></svg>`,
+  insights: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 3 5-6"/></svg>`,
+  chevronRight: `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>`,
+  user: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+  cloudOk: `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>`
 };
 
 const TABS = [
@@ -92,6 +102,9 @@ let historyFilter = "ALL"; // ALL | MP | <category id>
 let historySearch = "";
 let historyShowAll = false;
 let mentorSubTab = "simulator"; // "simulator" | "chat" | "tips"
+let selectedSimScenarioId = "custom";
+let customTipTopic = "Acelerar primeiros 5 mil";
+let customTipQuestion = "";
 let editingContribId = null;
 
 // Ephemeral simulator state
@@ -120,6 +133,7 @@ const topbarTitle = document.getElementById("topbarTitle");
 const topbarSubtitle = document.getElementById("topbarSubtitle");
 const togglePrivacyBtn = document.getElementById("togglePrivacyBtn");
 const openSettingsTopBtn = document.getElementById("openSettingsTopBtn");
+const topbarSyncPill = document.getElementById("topbarSyncPill");
 const fabAddBtn = document.getElementById("fabAddBtn");
 const toastEl = document.getElementById("toast");
 
@@ -140,7 +154,7 @@ let cloudSyncReady = false;
 const CHECKOUT_DRAFT_KEY = "meta10k_web_pending_checkout_v1";
 const MP_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let checkoutDraft = null;
-let checkoutMethod = "PRO";
+let checkoutMethod = "CARD"; // "PIX" | "CARD" | "BOLETO"
 let checkoutMode = "idle"; // idle | loading | pix | pro | approved | error
 let checkoutError = "";
 let checkoutPix = null;
@@ -327,10 +341,11 @@ function closeContribModal() {
 }
 
 function renderChrome() {
+  const bottomTabs = TABS.filter((t) => t.id !== "settings");
   sidebarNav.innerHTML = TABS.map(
     (t) => `<button class="nav-item ${currentTab === t.id ? "active" : ""}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`
   ).join("");
-  bottomNav.innerHTML = TABS.map(
+  bottomNav.innerHTML = bottomTabs.map(
     (t) => `<button class="${currentTab === t.id ? "active" : ""}" data-tab="${t.id}">${t.icon}<span>${t.label}</span></button>`
   ).join("");
 
@@ -340,6 +355,16 @@ function renderChrome() {
     investorName && currentTab !== "settings"
       ? `Olá, ${investorName}!`
       : "Metas visuais e constância";
+
+  if (topbarSyncPill) {
+    if (currentUser) {
+      topbarSyncPill.className = "topbar-sync-pill cloud";
+      topbarSyncPill.innerHTML = `${ICONS.cloudOk}<span>Nuvem OK</span>`;
+    } else {
+      topbarSyncPill.className = "topbar-sync-pill local";
+      topbarSyncPill.innerHTML = `${ICONS.cloudOk}<span>Local</span>`;
+    }
+  }
 
   togglePrivacyBtn.innerHTML = state.profile.hideBalances ? ICONS.eyeOff : ICONS.eye;
   togglePrivacyBtn.classList.toggle("active", state.profile.hideBalances);
@@ -746,97 +771,115 @@ function renderOverview(metrics) {
   const historyMpCount = metrics.contributions.filter((c) => /pago via mp/i.test(c.note || "")).length;
   const historyCatIds = [...new Set(metrics.contributions.map((c) => c.category))];
   const filteredHistoryCount = filterContributionsList(metrics.contributions).length;
+  const suggestedPhaseBadge = metrics.totalInvestedCents < metrics.phaseOneTargetCents ? "F1" : "F2+";
+  const finalTargetForBadge = Math.max(1000000, metrics.totalTargetCents);
+  const visualMilestones = [
+    { threshold: 100000, label: "R$ 1K" },
+    { threshold: 250000, label: "R$ 2,5K" },
+    { threshold: 500000, label: "R$ 5K" },
+    { threshold: 750000, label: "R$ 7,5K" },
+    { threshold: finalTargetForBadge, label: formatBrlCompact(finalTargetForBadge) }
+  ];
 
   return `
     <section class="card-hero">
-      <div class="card-header" style="margin-bottom:14px">
-        <span class="kpi-label">Patrimônio Acumulado</span>
-        <span class="badge ${metrics.phaseOneProgress >= 1 ? "badge-gold" : "badge-emerald"}">${escapeHtml(badgeText)}</span>
-      </div>
-      <div class="hero-layout">
-        <div class="hero-arc-wrap">${renderDualArcHero(metrics)}</div>
-        <div class="hero-right">
-          ${(() => {
-            let start = 0;
-            const phaseItems = phases.map((ph, idx) => {
-              const target = Math.max(1, ph.targetCents);
-              const invested = Math.max(0, Math.min(target, metrics.totalInvestedCents - start));
-              const remaining = Math.max(0, target - invested);
-              const pct = Math.max(0, Math.min(100, Math.round((invested / target) * 100)));
-              const done = invested >= target;
-              start += target;
-              return { ph, idx, target, invested, remaining, pct, done };
-            });
-            const doneCount = phaseItems.filter((item) => item.done).length;
-            const firstIncompleteIdx = phaseItems.findIndex((item) => !item.done);
-            const allDone = phaseItems.length > 0 && doneCount === phaseItems.length;
-            return `
-              <div class="phase-track-header">
-                <span class="phase-track-title">Trilha das fases</span>
-                <span class="mono" style="font-size:0.74rem;font-weight:700;color:${allDone ? "var(--emerald-bright)" : "var(--text-secondary)"}">${doneCount}/${phaseItems.length} concluídas</span>
-              </div>
-              <div class="phase-track-scroll" aria-label="Trilha individual das fases">
-                ${phaseItems.map(({ ph, idx, target, invested, remaining, pct, done }) => {
-                  const isCurrent = idx === firstIncompleteIdx;
-                  const accent = done ? "var(--emerald-bright)" : idx === 0 ? "var(--emerald-bright)" : idx % 2 === 1 ? "var(--gold-bright)" : "var(--cyan)";
-                  const statusText = done
-                    ? "Concluída!"
-                    : state.profile.hideBalances
-                      ? "Falta R$ ••••"
-                      : `Falta ${formatBrlWhole(remaining)}`;
-                  return `
-                    <div class="phase-track-card ${done ? "done" : isCurrent ? "current" : ""}" style="--phase-accent:${accent}">
-                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                        <div style="display:flex;align-items:center;gap:5px">
-                          <span class="badge" style="background:${accent}22;color:${accent};border:1px solid ${accent}44;padding:2px 7px">F${idx + 1}</span>
-                          ${isCurrent ? `<span class="badge" style="background:${accent}30;color:${accent};border:none;padding:2px 6px;font-size:0.65rem">Atual</span>` : ""}
-                        </div>
-                        <span class="mono" style="font-size:0.74rem;font-weight:${isCurrent ? "700" : "600"};color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-secondary)"}">${done ? "✓ 100%" : `${pct}%`}</span>
-                      </div>
-                      <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(ph.title)}</div>
-                      <div class="mono" style="font-size:0.9rem;font-weight:700">${money(invested)}</div>
-                      <div style="font-size:0.72rem;color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-muted)"}">${statusText}</div>
-                      <div style="font-size:0.69rem;color:var(--text-muted)">Meta: ${formatBrlCompact(target)}</div>
-                      <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${accent}"></div></div>
-                    </div>
-                  `;
-                }).join("")}
-              </div>
-            `;
-          })()}
-          <div class="grid-3">
-            <div class="kpi-tile">
-              <span class="kpi-label">Este mês</span>
-              <span class="kpi-value" style="color:var(--emerald-bright)">${money(metrics.currentMonthCents)}</span>
-              <span class="kpi-caption">Meta ${formatBrlCompact(metrics.profile.monthlyGoalCents)}</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Média mensal</span>
-              <span class="kpi-value" style="color:var(--cyan)">${money(metrics.averageMonthlyCents)}</span>
-              <span class="kpi-caption">${metrics.activeMonths} ${metrics.activeMonths === 1 ? "mês ativo" : "meses ativos"}</span>
-            </div>
-            <div class="kpi-tile">
-              <span class="kpi-label">Previsão</span>
-              <span class="kpi-value" style="color:var(--gold-bright)">
-                ${metrics.estimatedMonthsRemaining === 0 ? "Bateu!" : metrics.estimatedMonthsRemaining !== null ? `${metrics.estimatedMonthsRemaining} meses` : "—"}
-              </span>
-              <span class="kpi-caption">Alvo ${metrics.profile.targetYear}</span>
-            </div>
-          </div>
+      <div class="hero-centered">
+        <div class="card-header" style="width:100%;margin-bottom:4px">
+          <span class="kpi-label">PATRIMÔNIO ACUMULADO</span>
+          <span class="badge ${metrics.phaseOneProgress >= 1 ? "badge-gold" : "badge-emerald"}">${escapeHtml(badgeText)}</span>
         </div>
+        <div class="hero-arc-wrap">${renderDualArcHero(metrics)}</div>
+        ${(() => {
+          let start = 0;
+          const phaseItems = phases.map((ph, idx) => {
+            const target = Math.max(1, ph.targetCents);
+            const invested = Math.max(0, Math.min(target, metrics.totalInvestedCents - start));
+            const remaining = Math.max(0, target - invested);
+            const pct = Math.max(0, Math.min(100, Math.round((invested / target) * 100)));
+            const done = invested >= target;
+            start += target;
+            return { ph, idx, target, invested, remaining, pct, done };
+          });
+          const doneCount = phaseItems.filter((item) => item.done).length;
+          const firstIncompleteIdx = phaseItems.findIndex((item) => !item.done);
+          const allDone = phaseItems.length > 0 && doneCount === phaseItems.length;
+          return `
+            <div class="phase-track-header">
+              <span class="phase-track-title">Trilha das fases</span>
+              <span class="mono" style="font-size:0.74rem;font-weight:700;color:${allDone ? "var(--emerald-bright)" : "var(--text-secondary)"}">${doneCount}/${phaseItems.length} concluídas</span>
+            </div>
+            <div class="phase-track-scroll" aria-label="Trilha individual das fases">
+              ${phaseItems.map(({ ph, idx, target, invested, remaining, pct, done }) => {
+                const isCurrent = idx === firstIncompleteIdx;
+                const accent = done ? "var(--emerald-bright)" : idx === 0 ? "var(--emerald-bright)" : idx % 2 === 1 ? "var(--gold-bright)" : "var(--cyan)";
+                const statusText = done
+                  ? "Concluída!"
+                  : state.profile.hideBalances
+                    ? "Falta R$ ••••"
+                    : `Falta ${formatBrlWhole(remaining)}`;
+                return `
+                  <div class="phase-track-card ${done ? "done" : isCurrent ? "current" : ""}" style="--phase-accent:${accent}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                      <div style="display:flex;align-items:center;gap:5px">
+                        <span class="badge" style="background:${accent}22;color:${accent};border:1px solid ${accent}44;padding:2px 7px">F${idx + 1}</span>
+                        ${isCurrent ? `<span class="badge" style="background:${accent}30;color:${accent};border:none;padding:2px 6px;font-size:0.65rem">Atual</span>` : ""}
+                      </div>
+                      <span class="mono" style="font-size:0.74rem;font-weight:${isCurrent ? "700" : "600"};color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-secondary)"}">${done ? "✓ 100%" : `${pct}%`}</span>
+                    </div>
+                    <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(ph.title)}</div>
+                    <div class="mono" style="font-size:0.9rem;font-weight:700">${money(invested)}</div>
+                    <div style="font-size:0.72rem;color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-muted)"}">${statusText}</div>
+                    <div style="font-size:0.69rem;color:var(--text-muted)">Meta: ${formatBrlCompact(target)}</div>
+                    <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${accent}"></div></div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        })()}
       </div>
     </section>
 
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Aporte Rápido</h2>
-          <p class="card-sub">Registre em 1 clique na categoria padrão (${escapeHtml(getCategory(state.profile.defaultCategory).name)}).</p>
+    <div class="stat-card-grid">
+      <div class="stat-card">
+        <div class="stat-card-head">
+          <span style="color:var(--emerald-bright);display:inline-flex">${ICONS.calendar}</span>
+          <span>Aportado este mês</span>
         </div>
+        <div class="stat-card-value">${money(metrics.currentMonthCents)}</div>
+        <div class="stat-card-sub">Meta: ${formatBrlWhole(metrics.profile.monthlyGoalCents)}</div>
       </div>
-      <div class="chip-row">
-        ${[2500, 5000, 10000, 20000, 50000].map((c) => `<button class="chip quick-add" data-quick="${c}">+${formatBrlWhole(c)}</button>`).join("")}
-        <button class="chip" id="quickCustomBtn">Outro valor…</button>
+      <div class="stat-card">
+        <div class="stat-card-head">
+          <span style="color:var(--gold-bright);display:inline-flex">${ICONS.trendingUp}</span>
+          <span>Previsão ${metrics.profile.targetYear}</span>
+        </div>
+        <div class="stat-card-value">
+          ${metrics.estimatedMonthsRemaining === 0 ? "Concluída!" : metrics.estimatedMonthsRemaining === 1 ? "1 mês" : metrics.estimatedMonthsRemaining !== null ? `${metrics.estimatedMonthsRemaining} meses` : "Defina ritmo"}
+        </div>
+        <div class="stat-card-sub">${metrics.activeMonths} ${metrics.activeMonths === 1 ? "mês ativo" : "meses ativos"}</div>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card-title-row">
+        <span style="color:var(--gold-bright);display:inline-flex">${ICONS.award}</span>
+        <h2 class="card-title">Marcos Visuais da Jornada</h2>
+      </div>
+      <div class="milestones-strip">
+        ${visualMilestones.map((m) => {
+          const unlocked = metrics.totalInvestedCents >= m.threshold;
+          const isGold = m.threshold > 500000;
+          const cls = unlocked ? (isGold ? "gold" : "emerald") : "";
+          return `
+            <div class="milestone-node">
+              <div class="milestone-circle ${cls}" title="${escapeHtml(m.label)} ${unlocked ? "conquistado" : "pendente"}">
+                ${unlocked ? ICONS.checkCircle : ICONS.flag}
+              </div>
+              <span class="milestone-label ${unlocked ? "unlocked" : ""}">${escapeHtml(m.label)}</span>
+            </div>
+          `;
+        }).join("")}
       </div>
     </section>
 
@@ -853,14 +896,42 @@ function renderOverview(metrics) {
 
     <section class="card">
       <div class="card-header">
-        <div>
-          <h2 class="card-title">Histórico de Aportes</h2>
-          <p class="card-sub">${metrics.contributions.length} ${metrics.contributions.length === 1 ? "registro salvo" : "registros salvos"}</p>
+        <div style="min-width:0">
+          <h2 class="card-title">Aporte Rápido</h2>
+          <p class="card-sub">${suggestedPhaseBadge} • ${escapeHtml(getCategory(state.profile.defaultCategory).short)}</p>
         </div>
-        ${metrics.contributions.length === 0 ? `<button class="btn btn-sm btn-outline-emerald" id="loadDemoBtn">Carregar exemplo</button>` : ""}
+        <button class="btn btn-sm btn-outline-emerald" id="quickCustomBtn">
+          ${ICONS.plus}
+          <span>Personalizar</span>
+        </button>
+      </div>
+      <div class="quick-add-scroll">
+        ${[5000, 10000, 25000, 50000].map((c) => `<button class="quick-add-btn" data-quick="${c}">+ ${formatBrlWhole(c)}</button>`).join("")}
+      </div>
+    </section>
+
+    <button class="cta-card-cyan" id="overviewMentorCta" type="button">
+      <span class="cta-icon-circle">${ICONS.sparkles}</span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+        <strong style="font-size:0.95rem;color:var(--text)">Receber dica personalizada para sua meta</strong>
+        <span style="font-size:0.8rem;color:var(--text-secondary)">Analise seu ritmo rumo aos R$ 5 mil e ${metrics.profile.targetYear} com IA</span>
+      </span>
+    </button>
+
+    <section class="history-section">
+      <div class="history-header-row">
+        <h2 class="history-title">Histórico de Aportes</h2>
+        <span style="font-size:0.78rem;color:var(--text-secondary)">${metrics.contributions.length} ${metrics.contributions.length === 1 ? "registro" : "registros"}</span>
       </div>
       ${metrics.contributions.length === 0
-        ? `<div class="empty-state">Nenhum aporte registrado ainda. Use <strong>+ Novo Aporte</strong> ou os botões rápidos acima para começar!</div>`
+        ? `
+          <section class="card" style="align-items:center;text-align:center;padding:24px 18px">
+            <span style="color:var(--emerald-bright);display:inline-flex">${ICONS.trendingUp}</span>
+            <h3 class="card-title" style="font-size:1rem">Comece sua jornada hoje</h3>
+            <p class="card-sub">Use os botões de Aporte Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!</p>
+            <button class="btn btn-sm btn-outline-emerald" id="loadDemoBtn">Carregar exemplo</button>
+          </section>
+        `
         : `
           <div class="deposit-search-wrap">
             <span class="deposit-search-icon">${ICONS.search}</span>
@@ -886,8 +957,44 @@ function renderOverview(metrics) {
 }
 
 function renderCharts(metrics) {
+  const remainingTotalCents = Math.max(0, metrics.totalTargetCents - metrics.totalInvestedCents);
+  const etaText = metrics.estimatedMonthsRemaining === null
+    ? "Registre aportes para calcular a estimativa de conclusão."
+    : metrics.estimatedMonthsRemaining === 0
+      ? "Parabéns! Você já atingiu 100% da meta combinada!"
+      : `Mantendo esse ritmo, você alcança ${formatBrlWhole(metrics.totalTargetCents)} em aproximadamente ${metrics.estimatedMonthsRemaining} ${metrics.estimatedMonthsRemaining === 1 ? "mês" : "meses"}.`;
+
   return `
-    <div class="grid-2">
+    <div class="charts-stack">
+      <section class="card">
+        <div class="card-title-row">
+          <span style="color:var(--gold-bright);display:inline-flex">${ICONS.insights}</span>
+          <h2 class="card-title">Projeção Rumo a ${metrics.profile.targetYear}</h2>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-secondary)">Média mensal real</div>
+            <div class="mono" style="font-size:1.15rem;font-weight:700;color:var(--emerald-bright)">${money(metrics.averageMonthlyCents)}</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:0.74rem;color:var(--text-secondary)">Falta para ${formatBrlCompact(metrics.totalTargetCents)}</div>
+            <div class="mono" style="font-size:1.15rem;font-weight:700;color:var(--gold-bright)">${money(remainingTotalCents)}</div>
+          </div>
+        </div>
+        <p class="card-sub">${escapeHtml(etaText)}</p>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Evolução Acumulada</h2>
+            <p class="card-sub">Crescimento do seu patrimônio ao longo dos últimos meses.</p>
+          </div>
+          <span class="badge badge-emerald">${Math.round(metrics.overallProgress * 100)}%</span>
+        </div>
+        ${renderCumulativeAreaChart(metrics)}
+      </section>
+
       <section class="card">
         <div class="card-header">
           <div>
@@ -902,61 +1009,83 @@ function renderCharts(metrics) {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Evolução Acumulada</h2>
-            <p class="card-sub">Crescimento do seu patrimônio ao longo dos últimos meses.</p>
+            <h2 class="card-title">Distribuição por Categoria</h2>
+            <p class="card-sub">Como seus investimentos estão alocados atualmente.</p>
           </div>
-          <span class="badge badge-emerald">${Math.round(metrics.overallProgress * 100)}%</span>
         </div>
-        ${renderCumulativeAreaChart(metrics)}
+        <div style="display:flex;flex-direction:column;gap:16px;align-items:center">
+          <div style="width:100%;max-width:260px">${renderCategoryDonut(metrics)}</div>
+          <div class="legend-list" style="width:100%">
+            ${metrics.categorySlices.length === 0
+              ? `<div class="empty-state">Adicione aportes para visualizar sua alocação por ativo.</div>`
+              : metrics.categorySlices.map((s) => `
+                <div style="display:flex;flex-direction:column;gap:5px">
+                  <div class="legend-item">
+                    <span class="cat-dot" style="background:${s.category.color}"></span>
+                    <span style="flex:1;font-weight:600">${escapeHtml(s.category.name)}</span>
+                    <span class="mono" style="color:var(--text-secondary);font-size:0.78rem">${Math.round(s.fraction * 100)}%</span>
+                    <strong class="mono">${money(s.amountCents)}</strong>
+                  </div>
+                  <div class="progress-track">
+                    <div class="progress-fill" style="width:${(s.fraction * 100).toFixed(1)}%;background:${s.category.color}"></div>
+                  </div>
+                </div>
+              `).join("")}
+          </div>
+        </div>
       </section>
     </div>
-
-    <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Distribuição por Categoria</h2>
-          <p class="card-sub">Como seus investimentos estão alocados atualmente.</p>
-        </div>
-      </div>
-      <div class="grid-2" style="align-items:center">
-        <div>${renderCategoryDonut(metrics)}</div>
-        <div class="legend-list">
-          ${metrics.categorySlices.length === 0
-            ? `<div class="empty-state">Adicione aportes para visualizar sua alocação por ativo.</div>`
-            : metrics.categorySlices.map((s) => `
-              <div style="display:flex;flex-direction:column;gap:5px">
-                <div class="legend-item">
-                  <span class="cat-dot" style="background:${s.category.color}"></span>
-                  <span style="flex:1;font-weight:600">${escapeHtml(s.category.name)}</span>
-                  <span class="mono" style="color:var(--text-secondary);font-size:0.78rem">${Math.round(s.fraction * 100)}%</span>
-                  <strong class="mono">${money(s.amountCents)}</strong>
-                </div>
-                <div class="progress-track">
-                  <div class="progress-fill" style="width:${(s.fraction * 100).toFixed(1)}%;background:${s.category.color}"></div>
-                </div>
-              </div>
-            `).join("")}
-        </div>
-      </div>
-    </section>
   `;
 }
 
 function renderSimDynamicOutput(metrics, suite) {
+  const activeScenario = suite.allScenarios.find((sc) => sc.id === selectedSimScenarioId) || suite.customScenario;
+  const interestCents = Math.max(0, activeScenario.interestEarnedAtGoalCents || 0);
+  const finalBalanceCents = Math.max(1, metrics.totalTargetCents);
+  const interestPct = Math.min(100, Math.round((interestCents / finalBalanceCents) * 100));
+  const principalPct = Math.max(0, 100 - interestPct);
+
+  const monthsLabel = suite.customScenario.monthsToGoal === null
+    ? "Acima de 15 anos neste ritmo"
+    : suite.customScenario.monthsToGoal === 0
+      ? "Meta já alcançada!"
+      : suite.customScenario.monthsToGoal === 1
+        ? `Falta apenas 1 mês para ${formatBrlCompact(metrics.totalTargetCents)}`
+        : `Faltam ${suite.customScenario.monthsToGoal} meses para ${formatBrlCompact(metrics.totalTargetCents)}`;
+
   return `
-    <div class="grid-2">
-      <div class="kpi-tile">
-        <span class="kpi-label">Data estimada</span>
-        <span class="kpi-value" style="color:var(--emerald-bright)">${escapeHtml(suite.customScenario.completionDateLabel)}</span>
-        <span class="kpi-caption">Esforço ~${formatBrl(suite.dailyEffortCents)}/dia</span>
+    <section class="sim-hero-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <span class="badge badge-emerald">PREVISÃO DO SEU PLANO</span>
+        <span class="mono" style="font-size:0.74rem;color:var(--gold-bright)">Esforço: ${formatBrl(suite.dailyEffortCents)}/dia</span>
       </div>
-      <div class="kpi-tile">
-        <span class="kpi-label">Efeito dos juros</span>
-        <span class="kpi-value" style="color:var(--gold-bright)">+${suite.monthsSavedByInterest}m ganhos</span>
-        <span class="kpi-caption">Rende ${formatBrl(suite.customScenario.interestEarnedAtGoalCents)}</span>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px">
+        <div>
+          <div class="mono" style="font-size:1.85rem;font-weight:700;color:var(--text)">${escapeHtml(suite.customScenario.completionDateLabel)}</div>
+          <div style="font-size:0.8rem;color:var(--text-secondary)">${escapeHtml(monthsLabel)}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-size:0.7rem;color:var(--text-muted)">Hoje</div>
+          <div class="mono" style="font-size:0.9rem;font-weight:700;color:var(--emerald-bright)">${money(metrics.totalInvestedCents)}</div>
+        </div>
       </div>
-    </div>
-    <section class="card" style="margin-top:4px">
+      <div class="sim-pill-row">
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">1º Marco</span>
+          <span class="sim-mini-pill-val" style="color:var(--emerald-bright)">${escapeHtml(suite.customScenario.phaseOneDateLabel || "—")}</span>
+        </div>
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">Juros ganhos</span>
+          <span class="sim-mini-pill-val" style="color:var(--gold-bright)">+${formatBrlCompact(suite.customScenario.interestEarnedAtGoalCents)}</span>
+        </div>
+        <div class="sim-mini-pill">
+          <span class="sim-mini-pill-label">+12m Pós-meta</span>
+          <span class="sim-mini-pill-val" style="color:var(--cyan)">${formatBrlCompact(suite.customScenario.postGoal12mBalanceCents)}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
       <div class="card-header">
         <div>
           <h2 class="card-title">Curvas Comparativas</h2>
@@ -965,57 +1094,79 @@ function renderSimDynamicOutput(metrics, suite) {
       </div>
       ${renderSimulatorCurves(suite, metrics.totalTargetCents, metrics.phaseOneTargetCents)}
     </section>
+
+    <section style="display:flex;flex-direction:column;gap:8px">
+      <h2 class="card-title" style="padding:0 2px">6 Cenários Comparados</h2>
+      <div class="scenario-carousel">
+        ${suite.allScenarios.map((sc) => {
+          const isSel = sc.id === activeScenario.id;
+          return `
+            <button type="button" class="scenario-card ${isSel ? "selected" : ""}" data-select-scenario="${escapeHtml(sc.id)}" style="border-color:${isSel ? sc.color : "var(--outline)"};background:${isSel ? `${sc.color}20` : "var(--surface)"};text-align:left">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+                <strong style="font-size:0.84rem;color:${sc.color}">${escapeHtml(sc.title)}</strong>
+                <span class="badge badge-muted" style="padding:2px 6px;font-size:0.65rem">${sc.monthsToGoal === 0 ? "Agora" : sc.monthsToGoal !== null ? `${sc.monthsToGoal}m` : "15a+"}</span>
+              </div>
+              <div class="mono" style="font-size:1.05rem;font-weight:700;color:var(--text)">${escapeHtml(sc.completionDateLabel)}</div>
+              <div style="font-size:0.72rem;color:var(--text-secondary)">${escapeHtml(sc.subtitle)}</div>
+              <div style="font-size:0.68rem;color:var(--text-muted)">Passiva: ${formatBrl(sc.estimatedMonthlyPassiveCents)}/mês</div>
+            </button>
+          `;
+        }).join("")}
+      </div>
+    </section>
+
     <section class="card">
-      <h2 class="card-title">Cenários Futuros</h2>
-      <div class="grid-auto">
-        ${suite.allScenarios.map((sc) => `
-          <div class="mini-phase-card" style="border-color:${sc.color}44">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-              <strong style="font-size:0.88rem;color:${sc.color}">${escapeHtml(sc.title)}</strong>
-              <span class="badge badge-muted">${sc.monthsToGoal === 0 ? "Agora" : sc.monthsToGoal !== null ? `${sc.monthsToGoal}m` : "15a+"}</span>
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Seu Dinheiro vs Juros Compostos</h2>
+          <p class="card-sub">Cenário ativo: ${escapeHtml(activeScenario.title)}</p>
+        </div>
+        <span class="badge badge-gold">+${suite.monthsSavedByInterest}m ganhos</span>
+      </div>
+      <div class="principal-split-bar">
+        <div style="width:${principalPct}%;background:var(--emerald-bright)"></div>
+        <div style="width:${interestPct}%;background:var(--gold-bright)"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;gap:10px;font-size:0.8rem">
+        <span><span class="cat-dot" style="background:var(--emerald-bright);display:inline-block;margin-right:6px"></span>Aportes (${principalPct}%)</span>
+        <strong class="mono" style="color:var(--gold-bright)">Juros: +${formatBrl(interestCents)} (${interestPct}%)</strong>
+      </div>
+      <div style="font-size:0.76rem;color:var(--text-secondary)">Juros compostos economizam aproximadamente <strong style="color:var(--emerald-bright)">${suite.monthsSavedByInterest} meses</strong> frente ao dinheiro parado.</div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">Planejador Reverso</h2>
+      <p class="card-sub">Quanto aportar por mês para atingir ${formatBrlCompact(metrics.totalTargetCents)} em cada prazo:</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${suite.reverseTargets.map((r) => `
+          <div class="contrib-row" style="padding:10px 12px">
+            <div style="flex:1">
+              <strong class="mono">${r.months} meses</strong>
+              <span style="font-size:0.76rem;color:var(--text-secondary);margin-left:6px">(${escapeHtml(r.dateLabel)})</span>
             </div>
-            <div class="mono" style="font-size:1.15rem;font-weight:700">${escapeHtml(sc.completionDateLabel)}</div>
-            <div style="font-size:0.74rem;color:var(--text-secondary)">${escapeHtml(sc.subtitle)}</div>
-            <div style="font-size:0.72rem;color:var(--text-muted)">Renda passiva na meta: ${formatBrl(sc.estimatedMonthlyPassiveCents)}/mês</div>
+            <div style="text-align:right">
+              <div class="mono" style="color:var(--emerald-bright);font-weight:700">${r.alreadyReached ? "Atingida!" : `${formatBrlWhole(r.requiredMonthlyCents)}/mês`}</div>
+              ${!r.alreadyReached ? `<div class="mono" style="font-size:0.7rem;color:var(--text-muted)">~${formatBrl(r.dailyCents)}/dia</div>` : ""}
+            </div>
           </div>
         `).join("")}
       </div>
     </section>
-    <div class="grid-2">
-      <section class="card">
-        <h2 class="card-title">Linha do Tempo das Fases</h2>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${suite.milestones.map((m) => `
-            <div class="contrib-row" style="padding:10px 12px">
-              <span class="cat-dot" style="background:${m.reachedNow ? "var(--emerald-bright)" : m.highlight ? "var(--gold-bright)" : "var(--cyan)"}"></span>
-              <div style="flex:1;min-width:0">
-                <div style="font-weight:700;font-size:0.86rem">${escapeHtml(m.title)}</div>
-                <div class="mono" style="font-size:0.76rem;color:var(--text-secondary)">${formatBrlWhole(m.targetCents)}</div>
-              </div>
-              <span class="badge ${m.reachedNow ? "badge-emerald" : "badge-muted"}">${escapeHtml(m.dateLabel)}</span>
-            </div>
-          `).join("")}
+
+    <section class="card">
+      <h2 class="card-title">Renda Passiva Estimada na Meta</h2>
+      <div class="stat-card-grid">
+        <div class="sim-mini-pill" style="padding:12px">
+          <span class="sim-mini-pill-label">Renda passiva mensal</span>
+          <span class="mono" style="font-size:1.05rem;font-weight:700;color:var(--emerald-bright)">${formatBrl(activeScenario.estimatedMonthlyPassiveCents)}/mês</span>
         </div>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Planejador Reverso</h2>
-        <p class="card-sub">Quanto aportar por mês para atingir ${formatBrlCompact(metrics.totalTargetCents)} em cada prazo:</p>
-        <div style="display:flex;flex-direction:column;gap:8px">
-          ${suite.reverseTargets.map((r) => `
-            <div class="contrib-row" style="padding:10px 12px">
-              <div style="flex:1">
-                <strong class="mono">${r.months} meses</strong>
-                <span style="font-size:0.76rem;color:var(--text-secondary);margin-left:6px">(${escapeHtml(r.dateLabel)})</span>
-              </div>
-              <div style="text-align:right">
-                <div class="mono" style="color:var(--emerald-bright);font-weight:700">${r.alreadyReached ? "Atingida!" : `${formatBrlWhole(r.requiredMonthlyCents)}/mês`}</div>
-                ${!r.alreadyReached ? `<div class="mono" style="font-size:0.7rem;color:var(--text-muted)">~${formatBrl(r.dailyCents)}/dia</div>` : ""}
-              </div>
-            </div>
-          `).join("")}
+        <div class="sim-mini-pill" style="padding:12px">
+          <span class="sim-mini-pill-label">Saldo +12m pós-meta</span>
+          <span class="mono" style="font-size:1.05rem;font-weight:700;color:var(--cyan)">${formatBrlCompact(activeScenario.postGoal12mBalanceCents)}</span>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+
     <section class="card">
       <h2 class="card-title">Matriz de Sensibilidade (Aporte × Rentabilidade)</h2>
       <div class="matrix-wrap">
@@ -1043,6 +1194,22 @@ function renderSimDynamicOutput(metrics, suite) {
         </table>
       </div>
     </section>
+
+    <section class="card">
+      <h2 class="card-title">Linha do Tempo das Fases</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        ${suite.milestones.map((m) => `
+          <div class="contrib-row" style="padding:10px 12px">
+            <span class="cat-dot" style="background:${m.reachedNow ? "var(--emerald-bright)" : m.highlight ? "var(--gold-bright)" : "var(--cyan)"}"></span>
+            <div style="flex:1;min-width:0">
+              <div style="font-weight:700;font-size:0.86rem">${escapeHtml(m.title)}</div>
+              <div class="mono" style="font-size:0.76rem;color:var(--text-secondary)">${formatBrlWhole(m.targetCents)}</div>
+            </div>
+            <span class="badge ${m.reachedNow ? "badge-emerald" : "badge-muted"}">${escapeHtml(m.dateLabel)}</span>
+          </div>
+        `).join("")}
+      </div>
+    </section>
   `;
 }
 
@@ -1052,12 +1219,15 @@ function renderMentor(metrics) {
 
   if (mentorSubTab === "simulator") {
     body = `
+      <div id="simOutputContainer" style="display:flex;flex-direction:column;gap:16px">
+        ${renderSimDynamicOutput(metrics, suite)}
+      </div>
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">Variáveis da Simulação</h2>
           <span class="badge badge-cyan">Tempo real</span>
         </div>
-        <div class="grid-2">
+        <div style="display:flex;flex-direction:column;gap:12px">
           <div class="slider-group">
             <div class="slider-header"><span>Aporte mensal</span><strong id="simMonthlyLabel">${formatBrlWhole(simParams.monthlyContributionCents)}</strong></div>
             <input type="range" id="simMonthly" min="100" max="5000" step="50" value="${Math.round(simParams.monthlyContributionCents / 100)}" />
@@ -1078,21 +1248,23 @@ function renderMentor(metrics) {
             <div class="slider-header"><span>Reajuste anual do aporte</span><strong id="simStepUpLabel">${simParams.annualStepUpPercent}%/ano</strong></div>
             <input type="range" id="simStepUp" min="0" max="25" step="1" value="${simParams.annualStepUpPercent}" />
           </div>
-          <div style="display:flex;align-items:flex-end">
-            <button class="btn btn-outline-emerald btn-block" id="saveSimTipBtn">Salvar análise nas Dicas</button>
-          </div>
         </div>
       </section>
-      <div id="simOutputContainer" style="display:flex;flex-direction:column;gap:14px">
-        ${renderSimDynamicOutput(metrics, suite)}
-      </div>
+      <section class="card" style="border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.06)">
+        <div class="card-title-row">
+          <span style="color:var(--cyan);display:inline-flex">${ICONS.sparkles}</span>
+          <h2 class="card-title">Diagnóstico do Agente IA</h2>
+        </div>
+        <p class="card-sub">Salve uma síntese completa desta simulação na aba Dicas para consultar quando quiser.</p>
+        <button class="btn btn-primary btn-block" id="saveSimTipBtn">Salvar análise nas Dicas</button>
+      </section>
     `;
   } else if (mentorSubTab === "chat") {
     body = `
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Estrategista Meta 10K</h2>
+            <h2 class="card-title">Pergunte qualquer cenário ao seu Agente IA</h2>
             <p class="card-sub">Respostas calculadas na hora com base nos seus aportes, fases e simulações.</p>
           </div>
           <button class="btn btn-sm btn-outline" id="clearChatBtn">Limpar</button>
@@ -1116,36 +1288,59 @@ function renderMentor(metrics) {
       </section>
     `;
   } else {
+    const tipTopics = [
+      "Acelerar primeiros 5 mil",
+      "Plano +5 mil em 2027",
+      "Onde investir com segurança",
+      "Manter constância mensal",
+      "Cortar gastos invisíveis"
+    ];
     body = `
       <section class="card">
-        <h2 class="card-title">Gerar Dica Personalizada</h2>
+        <div class="card-title-row">
+          <span class="cta-icon-circle" style="width:38px;height:38px;background:rgba(245,158,11,0.16);color:var(--gold-bright)">${ICONS.sparkles}</span>
+          <div>
+            <h2 class="card-title">Gerador de Dicas Rápidas</h2>
+            <p class="card-sub">Dicas salvas automaticamente para consulta offline</p>
+          </div>
+        </div>
         <div class="chip-row">
-          ${["Estratégia", "Acelerar Meta", "Renda Fixa & Liquidez", "Constância"].map((topic) =>
-            `<button class="btn btn-sm btn-outline-emerald" data-gen-tip="${escapeHtml(topic)}">+ ${escapeHtml(topic)}</button>`
+          ${tipTopics.map((topic) =>
+            `<button class="chip ${customTipTopic === topic ? "selected" : ""}" data-select-tip-topic="${escapeHtml(topic)}">${escapeHtml(topic)}</button>`
           ).join("")}
         </div>
+        <div class="field">
+          <label for="customTipQuestionInput">Dúvida ou situação atual (opcional)</label>
+          <input class="input" id="customTipQuestionInput" type="text" maxlength="160" placeholder="Ex: Consigo guardar R$ 300 por mês, como dividir?" value="${escapeHtml(customTipQuestion)}" />
+        </div>
+        <button class="btn btn-primary btn-block" id="generateCustomTipBtn">
+          ${ICONS.sparkles}
+          <span>Gerar Dica Personalizada</span>
+        </button>
       </section>
-      <section class="card">
-        <h2 class="card-title">Dicas Salvas (${state.tips.length})</h2>
+      <section class="history-section">
+        <h2 class="history-title">Dicas & Relatórios Salvos</h2>
         ${state.tips.length === 0
-          ? `<div class="empty-state">Nenhuma dica salva ainda. Gere uma acima ou salve uma análise do Simulador!</div>`
+          ? `<section class="card"><p class="card-sub">Gere sua primeira dica acima ou peça uma análise na aba Simulador. Todas ficam salvas automaticamente.</p></section>`
           : `<div style="display:flex;flex-direction:column;gap:10px">
               ${state.tips.map((t) => `
-                <div class="mini-phase-card">
+                <section class="card" style="${t.bookmarked ? "border-color:rgba(245,158,11,0.5)" : ""}">
                   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-                    <div>
-                      <span class="badge badge-cyan">${escapeHtml(t.focusTopic)}</span>
-                      <div style="font-weight:700;font-size:0.95rem;margin-top:6px">${escapeHtml(t.title)}</div>
-                    </div>
+                    <span class="badge badge-cyan">${escapeHtml(t.focusTopic)}</span>
                     <div style="display:flex;gap:6px">
                       <button class="icon-btn ${t.bookmarked ? "active" : ""}" data-bookmark-tip="${t.id}" aria-label="Favoritar">${t.bookmarked ? ICONS.bookmarkFill : ICONS.bookmark}</button>
                       <button class="icon-btn danger" data-del-tip="${t.id}" aria-label="Excluir dica">${ICONS.trash}</button>
                     </div>
                   </div>
+                  <div style="font-weight:700;font-size:0.98rem">${escapeHtml(t.title)}</div>
                   <p class="card-sub">${escapeHtml(t.summary)}</p>
-                  ${t.actionStep ? `<div style="font-size:0.82rem;color:var(--emerald-bright)"><strong>Ação:</strong> ${escapeHtml(t.actionStep)}</div>` : ""}
-                  ${t.estimatedImpact ? `<div style="font-size:0.75rem;color:var(--gold-bright)">${escapeHtml(t.estimatedImpact)}</div>` : ""}
-                </div>
+                  ${(t.actionStep || t.estimatedImpact) ? `
+                    <div class="sim-mini-pill" style="padding:10px 12px;gap:4px">
+                      ${t.actionStep ? `<div style="font-size:0.8rem;color:var(--text)">Ação: ${escapeHtml(t.actionStep)}</div>` : ""}
+                      ${t.estimatedImpact ? `<div style="font-size:0.74rem;color:var(--emerald-bright)">Impacto: ${escapeHtml(t.estimatedImpact)}</div>` : ""}
+                    </div>
+                  ` : ""}
+                </section>
               `).join("")}
             </div>`}
       </section>
@@ -1155,8 +1350,8 @@ function renderMentor(metrics) {
   return `
     <div class="segmented">
       <button class="${mentorSubTab === "simulator" ? "active" : ""}" data-mentor-tab="simulator">Simulador</button>
-      <button class="${mentorSubTab === "chat" ? "active" : ""}" data-mentor-tab="chat">Estrategista</button>
-      <button class="${mentorSubTab === "tips" ? "active" : ""}" data-mentor-tab="tips">Dicas (${state.tips.length})</button>
+      <button class="${mentorSubTab === "chat" ? "active" : ""}" data-mentor-tab="chat">Agente IA</button>
+      <button class="${mentorSubTab === "tips" ? "active" : ""}" data-mentor-tab="tips">Dicas</button>
     </div>
     ${body}
   `;
@@ -1182,7 +1377,7 @@ function renderGoals() {
       <div class="card-header">
         <div>
           <h2 class="card-title">Metas Visuais</h2>
-          <p class="card-sub">Crie e personalize quantas fases quiser para acompanhar sua evolução.</p>
+          <p class="card-sub">Crie e personalize quantas fases quiser para acompanhar sua jornada de investimentos.</p>
         </div>
         <span class="badge badge-emerald">${goalsDraft.phases.length} ${goalsDraft.phases.length === 1 ? "fase" : "fases"}</span>
       </div>
@@ -1241,7 +1436,7 @@ function renderGoals() {
       </div>
 
       <div class="cadence-card">
-        <span class="kpi-label" style="color:var(--cyan)">Metas Semanal e Diária</span>
+        <span class="kpi-label" style="color:var(--cyan)">METAS SEMANAL E DIÁRIA</span>
         <div class="grid-2">
           <div class="cadence-tile">
             <span class="kpi-label">Meta semanal</span>
@@ -1258,7 +1453,7 @@ function renderGoals() {
       </div>
 
       <div class="field">
-        <label>Perfil de investidor</label>
+        <label>Perfil para dicas da IA</label>
         <div class="chip-row">
           ${INVESTOR_PROFILES.map((ip) =>
             `<button class="chip ${goalsDraft.investorProfile === ip.id ? "selected" : ""}" data-goal-profile="${ip.id}">${ip.name}</button>`
@@ -1271,31 +1466,36 @@ function renderGoals() {
     ${goalsDraft.error ? `<div class="error-box">${escapeHtml(goalsDraft.error)}</div>` : ""}
 
     <button class="btn btn-primary btn-block" id="saveGoalsBtn">Salvar Metas</button>
+
+    <button type="button" class="cta-card-surface" id="goalsOpenSettingsCard">
+      <span style="color:var(--cyan);display:inline-flex">${ICONS.settings}</span>
+      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+        <strong style="font-size:0.95rem;color:var(--text)">Configurações do Investidor</strong>
+        <span style="font-size:0.8rem;color:var(--text-secondary)">Defina seu nome, tipos de investimento, privacidade e conta</span>
+      </span>
+      <span style="color:var(--text-secondary);display:inline-flex">${ICONS.chevronRight}</span>
+    </button>
   `;
 }
 
 function renderSettings() {
   const p = state.profile;
+  const initials = (p.investorName || "").trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("");
+
   return `
     <section class="card">
-      <div class="card-header">
-        <div>
-          <h2 class="card-title">Conta e Sincronização</h2>
-          <p class="card-sub">${currentUser
-            ? `Sincronizado em tempo real com ${escapeHtml(currentUser.email || "sua conta Google")} (mesmo banco do app Android).`
-            : "Conecte sua conta Google para sincronizar aportes, fases e preferências com o app Android."}</p>
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="avatar-circle">${initials ? escapeHtml(initials) : ICONS.user}</div>
+        <div style="min-width:0">
+          <h2 class="card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.investorName.trim() ? `Olá, ${escapeHtml(p.investorName.trim())}` : "Perfil do Investidor"}</h2>
+          <p class="card-sub">${currentUser ? escapeHtml(currentUser.email || "Conta Google conectada") : "Salvo neste navegador"}</p>
         </div>
-        <span class="badge ${currentUser ? "badge-emerald" : "badge-cyan"}">${currentUser ? "Nuvem OK" : "Local"}</span>
       </div>
-      <div class="chip-row">
-        ${currentUser
-          ? `<button class="btn btn-outline" id="settingsSignOutBtn">Desconectar conta Google</button>`
-          : `<button class="btn btn-primary" id="settingsSignInBtn">Conectar com Google</button>`}
-      </div>
-    </section>
-
-    <section class="card">
-      <h2 class="card-title">Identidade e Privacidade</h2>
       <div class="field">
         <label for="settingName">Seu nome</label>
         <input class="input" id="settingName" type="text" maxlength="60" value="${escapeHtml(p.investorName)}" placeholder="Como deseja ser chamado?" />
@@ -1306,23 +1506,14 @@ function renderSettings() {
         <span style="font-size:0.74rem;color:var(--text-muted)">Preenchido automaticamente ao gerar Pix ou Checkout Online.</span>
       </div>
       <div class="field">
-        <label>Perfil de investidor</label>
+        <label>Perfil de investidor (usado pelo Mentor IA)</label>
         <div class="chip-row">
           ${INVESTOR_PROFILES.map((ip) =>
             `<button class="chip ${p.investorProfile === ip.id ? "selected" : ""}" data-setting-profile="${ip.id}">${ip.name}</button>`
           ).join("")}
         </div>
       </div>
-      <div class="toggle-row">
-        <div>
-          <div style="font-weight:600;font-size:0.9rem">Modo privacidade</div>
-          <div style="font-size:0.76rem;color:var(--text-secondary)">Oculta saldos e valores nos cards e gráficos</div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" id="settingHideBalances" ${p.hideBalances ? "checked" : ""} />
-          <span class="switch-slider"></span>
-        </label>
-      </div>
+      <button class="btn btn-primary btn-block" id="saveProfileBtn">Salvar Nome, E-mail e Perfil</button>
     </section>
 
     <section class="card">
@@ -1345,7 +1536,7 @@ function renderSettings() {
         </select>
       </div>
       <div class="field">
-        <label>Ativos personalizados</label>
+        <label>Ativos favoritos / personalizados (opcional)</label>
         <div style="display:flex;gap:8px">
           <input class="input" id="customAssetInput" type="text" maxlength="40" placeholder="Ex: BDR, ETF IVVB11, Debênture..." style="flex:1" />
           <button class="btn btn-outline-emerald" id="addCustomAssetBtn">Adicionar</button>
@@ -1359,8 +1550,18 @@ function renderSettings() {
     </section>
 
     <section class="card">
-      <h2 class="card-title">Dados e Backup</h2>
-      <p class="card-sub">Exporte seus dados em JSON (backup completo) ou CSV (planilhas Excel / Google Sheets).</p>
+      <h2 class="card-title">Preferências Básicas</h2>
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:600;font-size:0.9rem">Modo Privacidade</div>
+          <div style="font-size:0.76rem;color:var(--text-secondary)">Oculta saldos e valores nos cards e gráficos</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="settingHideBalances" ${p.hideBalances ? "checked" : ""} />
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div style="font-size:0.8rem;color:var(--text-secondary);margin-top:4px">Exporte seus dados em JSON (backup completo) ou CSV (planilhas Excel / Google Sheets).</div>
       <div class="chip-row">
         <button class="btn btn-outline-emerald" id="exportDataBtn">Exportar JSON</button>
         <button class="btn btn-outline" id="exportCsvBtn">Exportar CSV</button>
@@ -1372,6 +1573,25 @@ function renderSettings() {
         <button class="btn btn-danger" id="resetAllDataBtn">Zerar dados</button>
       </div>
     </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">${currentUser ? "Conta Google sincronizada" : "Conta e Sincronização"}</h2>
+          <p class="card-sub">${currentUser
+            ? `Sincronizado em tempo real com ${escapeHtml(currentUser.email || "sua conta Google")} (mesmo banco do app Android).`
+            : "Conecte sua conta Google para sincronizar aportes, fases e preferências com o app Android."}</p>
+        </div>
+        <span class="badge ${currentUser ? "badge-emerald" : "badge-cyan"}">${currentUser ? "Nuvem OK" : "Local"}</span>
+      </div>
+      <div class="chip-row">
+        ${currentUser
+          ? `<button class="btn btn-outline" id="settingsSignOutBtn">Desconectar conta Google</button>`
+          : `<button class="btn btn-primary" id="settingsSignInBtn">Conectar com Google</button>`}
+      </div>
+    </section>
+
+    <div class="app-version-footer">Meta 10K • Versão Web</div>
   `;
 }
 
@@ -1394,6 +1614,14 @@ function bindOverviewEvents() {
 
   const quickCustomBtn = document.getElementById("quickCustomBtn");
   if (quickCustomBtn) quickCustomBtn.onclick = () => openContribModal(null);
+
+  const overviewMentorCta = document.getElementById("overviewMentorCta");
+  if (overviewMentorCta) {
+    overviewMentorCta.onclick = () => {
+      mentorSubTab = "tips";
+      setTab("mentor");
+    };
+  }
 
   document.querySelectorAll("[data-cal-mode]").forEach((btn) => {
     btn.onclick = () => {
@@ -1555,10 +1783,20 @@ function bindMentorEvents(metrics) {
     };
   });
 
+  const bindScenarioCards = () => {
+    document.querySelectorAll("[data-select-scenario]").forEach((btn) => {
+      btn.onclick = () => {
+        selectedSimScenarioId = btn.dataset.selectScenario || "custom";
+        refreshSimOutputs();
+      };
+    });
+  };
+
   const refreshSimOutputs = () => {
     const out = document.getElementById("simOutputContainer");
     if (out) {
       out.innerHTML = renderSimDynamicOutput(metrics, buildSimulationSuite(metrics, simParams));
+      bindScenarioCards();
     }
     const mLbl = document.getElementById("simMonthlyLabel");
     if (mLbl) mLbl.textContent = formatBrlWhole(simParams.monthlyContributionCents);
@@ -1571,6 +1809,7 @@ function bindMentorEvents(metrics) {
     const sLbl = document.getElementById("simStepUpLabel");
     if (sLbl) sLbl.textContent = `${simParams.annualStepUpPercent}%/ano`;
   };
+  bindScenarioCards();
 
   const sliderMap = [
     ["simMonthly", (v) => { simParams.monthlyContributionCents = v * 100; }],
@@ -1637,6 +1876,41 @@ function bindMentorEvents(metrics) {
         render();
       };
     }
+  }
+
+  document.querySelectorAll("[data-select-tip-topic]").forEach((btn) => {
+    btn.onclick = () => {
+      customTipTopic = btn.dataset.selectTipTopic || "Acelerar primeiros 5 mil";
+      render();
+    };
+  });
+
+  const customTipQuestionEl = document.getElementById("customTipQuestionInput");
+  if (customTipQuestionEl) {
+    customTipQuestionEl.oninput = (e) => {
+      customTipQuestion = e.target.value.slice(0, 160);
+    };
+  }
+
+  const genCustomTipBtn = document.getElementById("generateCustomTipBtn");
+  if (genCustomTipBtn) {
+    genCustomTipBtn.onclick = () => {
+      const suite = buildSimulationSuite(metrics, simParams);
+      const gen = generateLocalTip(metrics, suite, customTipTopic);
+      const extraNote = customTipQuestion.trim() ? ` Pergunta considerada: "${customTipQuestion.trim()}".` : "";
+      const tip = {
+        id: uid("tip"),
+        ...gen,
+        summary: `${gen.summary}${extraNote}`,
+        bookmarked: false,
+        createdAt: Date.now()
+      };
+      state.tips.unshift(tip);
+      syncCreateTip(tip);
+      customTipQuestion = "";
+      showToast("Nova dica salva!");
+      render();
+    };
   }
 
   document.querySelectorAll("[data-gen-tip]").forEach((btn) => {
@@ -1780,6 +2054,11 @@ function bindGoalsEvents() {
       render();
     };
   }
+
+  const goalsOpenSettingsCard = document.getElementById("goalsOpenSettingsCard");
+  if (goalsOpenSettingsCard) {
+    goalsOpenSettingsCard.onclick = () => setTab("settings");
+  }
 }
 
 function bindSettingsEvents() {
@@ -1804,6 +2083,19 @@ function bindSettingsEvents() {
       state.profile.payerEmail = e.target.value.trim().slice(0, 120);
       syncProfileNow();
       showToast("E-mail do pagador salvo!");
+    };
+  }
+
+  const saveProfileBtn = document.getElementById("saveProfileBtn");
+  if (saveProfileBtn) {
+    saveProfileBtn.onclick = () => {
+      const nVal = (document.getElementById("settingName")?.value || "").trim().slice(0, 60);
+      const eVal = (document.getElementById("settingPayerEmail")?.value || "").trim().slice(0, 120);
+      state.profile.investorName = nVal;
+      state.profile.payerEmail = eVal;
+      syncProfileNow();
+      showToast("Nome, e-mail e perfil salvos!");
+      render();
     };
   }
 
@@ -2101,7 +2393,7 @@ function formatSecs(total) {
 function openCheckoutModal(draft) {
   stopCheckoutTimers();
   checkoutDraft = draft;
-  checkoutMethod = "PRO";
+  checkoutMethod = "CARD";
   checkoutMode = "idle";
   checkoutError = "";
   checkoutPix = null;
@@ -2377,18 +2669,31 @@ function renderCheckoutModal() {
       </div>
     </div>
 
-    <div class="segmented">
-      <button class="${checkoutMethod === "PRO" ? "active" : ""}" id="webMethodProBtn">Checkout Pro</button>
-      <button class="${checkoutMethod === "PIX" ? "active" : ""}" id="webMethodPixBtn">Pix Instantâneo</button>
+    <div class="segmented" role="tablist" aria-label="Formas de pagamento">
+      <button class="${checkoutMethod === "PIX" ? "active" : ""}" id="webMethodPixBtn">Pix</button>
+      <button class="${checkoutMethod === "CARD" ? "active" : ""}" id="webMethodCardBtn">Cartão</button>
+      <button class="${checkoutMethod === "BOLETO" ? "active" : ""}" id="webMethodBoletoBtn">Boleto</button>
     </div>
+
+    <p class="card-sub" style="margin-top:-4px">
+      ${checkoutMethod === "PIX"
+        ? "QR Code e Copia e Cola com aprovação rápida."
+        : checkoutMethod === "CARD"
+          ? "Crédito ou débito no checkout seguro Mercado Pago."
+          : "Boleto bancário gerado no checkout seguro Mercado Pago."}
+    </p>
 
     <div class="field">
       <label for="webPayerEmail">E-mail do pagador ${checkoutMethod === "PIX" ? "(obrigatório para Pix)" : "(opcional)"}</label>
       <input class="input" id="webPayerEmail" type="email" maxlength="120" value="${escapeHtml(savedEmail)}" placeholder="voce@exemplo.com" />
     </div>
 
-    <button class="btn btn-primary btn-block" id="webGenerateCheckoutBtn" ${checkoutMode === "loading" ? "disabled" : ""}>
-      ${checkoutMethod === "PIX" ? "Gerar QR Code Pix" : "Gerar Checkout Pro"}
+    <button class="btn ${checkoutMethod === "BOLETO" ? "btn-gold" : "btn-primary"} btn-block" id="webGenerateCheckoutBtn" ${checkoutMode === "loading" ? "disabled" : ""}>
+      ${checkoutMethod === "PIX"
+        ? "Gerar QR Code Pix"
+        : checkoutMethod === "CARD"
+          ? "Pagar com Cartão (Checkout Pro)"
+          : "Gerar Boleto (Checkout Pro)"}
     </button>
 
     ${dynamicSection}
@@ -2400,12 +2705,16 @@ function renderCheckoutModal() {
     </div>
   `;
 
-  document.getElementById("webMethodProBtn").onclick = () => {
-    checkoutMethod = "PRO";
-    renderCheckoutModal();
-  };
   document.getElementById("webMethodPixBtn").onclick = () => {
     checkoutMethod = "PIX";
+    renderCheckoutModal();
+  };
+  document.getElementById("webMethodCardBtn").onclick = () => {
+    checkoutMethod = "CARD";
+    renderCheckoutModal();
+  };
+  document.getElementById("webMethodBoletoBtn").onclick = () => {
+    checkoutMethod = "BOLETO";
     renderCheckoutModal();
   };
   document.getElementById("webGenerateCheckoutBtn").onclick = () => {

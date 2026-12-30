@@ -14,8 +14,9 @@ import java.net.URL
 import java.util.UUID
 
 enum class CheckoutPaymentMethod(val label: String, val subtitle: String) {
-    CHECKOUT_PRO("Checkout Pro", "Cartão, Pix, saldo Mercado Pago ou boleto no checkout oficial"),
-    PIX("Pix Instantâneo", "QR Code e Copia e Cola direto na tela")
+    PIX("Pix", "QR Code e Copia e Cola com aprovação rápida"),
+    CARD("Cartão", "Crédito ou débito no checkout seguro Mercado Pago"),
+    BOLETO("Boleto", "Boleto bancário gerado no checkout seguro Mercado Pago")
 }
 
 enum class MercadoPagoConfigMode(val displayLabel: String) {

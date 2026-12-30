@@ -40,6 +40,7 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pix
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.Button
@@ -142,7 +143,7 @@ fun MercadoPagoCheckoutScreen(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    var selectedMethod by remember { mutableStateOf(CheckoutPaymentMethod.CHECKOUT_PRO) }
+    var selectedMethod by remember { mutableStateOf(CheckoutPaymentMethod.CARD) }
     var payerEmail by remember(defaultEmail) { mutableStateOf(defaultEmail.trim()) }
     var manualPaymentId by remember { mutableStateOf("") }
 
@@ -254,14 +255,6 @@ fun MercadoPagoCheckoutScreen(
             ContributionSummaryCard(draft = draft)
         }
 
-        // Mercado Pago Connection Status Banner
-        item {
-            MercadoPagoStatusBanner(
-                configMode = configMode,
-                isSandbox = isSandbox
-            )
-        }
-
         // Payment Method Selector
         item {
             Surface(
@@ -297,16 +290,20 @@ fun MercadoPagoCheckoutScreen(
                     ) {
                         CheckoutPaymentMethod.entries.forEach { method ->
                             val selected = selectedMethod == method
-                            val accent = if (method == CheckoutPaymentMethod.PIX) EmeraldBright else CyanTertiary
+                            val accent = when (method) {
+                                CheckoutPaymentMethod.PIX -> EmeraldBright
+                                CheckoutPaymentMethod.CARD -> CyanTertiary
+                                CheckoutPaymentMethod.BOLETO -> GoldBright
+                            }
                             FilterChip(
                                 selected = selected,
                                 onClick = { selectedMethod = method },
                                 leadingIcon = {
                                     Icon(
-                                        imageVector = if (method == CheckoutPaymentMethod.PIX) {
-                                            Icons.Filled.Pix
-                                        } else {
-                                            Icons.Filled.CreditCard
+                                        imageVector = when (method) {
+                                            CheckoutPaymentMethod.PIX -> Icons.Filled.Pix
+                                            CheckoutPaymentMethod.CARD -> Icons.Filled.CreditCard
+                                            CheckoutPaymentMethod.BOLETO -> Icons.Filled.ReceiptLong
                                         },
                                         contentDescription = null,
                                         tint = if (selected) accent else TextSecondary,
@@ -315,7 +312,7 @@ fun MercadoPagoCheckoutScreen(
                                 },
                                 label = {
                                     Text(
-                                        text = if (method == CheckoutPaymentMethod.PIX) "Pix" else "Checkout Pro",
+                                        text = method.label,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -384,10 +381,10 @@ fun MercadoPagoCheckoutScreen(
                             checkoutState !is CheckoutPhaseState.Creating,
                         shape = RoundedCornerShape(16.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (selectedMethod == CheckoutPaymentMethod.PIX) {
-                                EmeraldPrimary
-                            } else {
-                                CyanTertiary
+                            containerColor = when (selectedMethod) {
+                                CheckoutPaymentMethod.PIX -> EmeraldPrimary
+                                CheckoutPaymentMethod.CARD -> CyanTertiary
+                                CheckoutPaymentMethod.BOLETO -> GoldSecondary
                             },
                             contentColor = ObsidianBg,
                             disabledContainerColor = ObsidianSurfaceVariant,
@@ -408,20 +405,20 @@ fun MercadoPagoCheckoutScreen(
                             Text("Conectando ao Mercado Pago...")
                         } else {
                             Icon(
-                                imageVector = if (selectedMethod == CheckoutPaymentMethod.PIX) {
-                                    Icons.Filled.Pix
-                                } else {
-                                    Icons.AutoMirrored.Filled.OpenInNew
+                                imageVector = when (selectedMethod) {
+                                    CheckoutPaymentMethod.PIX -> Icons.Filled.Pix
+                                    CheckoutPaymentMethod.CARD -> Icons.Filled.CreditCard
+                                    CheckoutPaymentMethod.BOLETO -> Icons.Filled.ReceiptLong
                                 },
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.size(8.dp))
                             Text(
-                                text = if (selectedMethod == CheckoutPaymentMethod.PIX) {
-                                    "Gerar QR Code Pix"
-                                } else {
-                                    "Gerar Checkout Pro"
+                                text = when (selectedMethod) {
+                                    CheckoutPaymentMethod.PIX -> "Gerar QR Code Pix"
+                                    CheckoutPaymentMethod.CARD -> "Pagar com Cartão (Checkout Pro)"
+                                    CheckoutPaymentMethod.BOLETO -> "Gerar Boleto (Checkout Pro)"
                                 },
                                 fontWeight = FontWeight.Bold
                             )
@@ -611,72 +608,6 @@ private fun ContributionSummaryCard(draft: PendingContributionDraft) {
                     text = draft.note,
                     style = MaterialTheme.typography.bodySmall,
                     color = TextMuted
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun MercadoPagoStatusBanner(
-    configMode: MercadoPagoConfigMode,
-    isSandbox: Boolean
-) {
-    val (bg, border, accent, message) = when (configMode) {
-        MercadoPagoConfigMode.BACKEND_PROXY -> Quad(
-            EmeraldContainer.copy(alpha = 0.55f),
-            EmeraldPrimary.copy(alpha = 0.45f),
-            EmeraldBright,
-            "Conexão segura via servidor proxy configurada. Suas credenciais ficam fora do aplicativo."
-        )
-        MercadoPagoConfigMode.DIRECT_PROTOTYPE -> Quad(
-            GoldContainer.copy(alpha = 0.55f),
-            GoldSecondary.copy(alpha = 0.45f),
-            GoldBright,
-            if (isSandbox) {
-                "Modo protótipo (credencial de teste Mercado Pago). Para produção, configure MERCADO_PAGO_BACKEND_URL."
-            } else {
-                "Conectado diretamente em modo protótipo. Para produção, prefira MERCADO_PAGO_BACKEND_URL."
-            }
-        )
-        MercadoPagoConfigMode.NOT_CONFIGURED -> Quad(
-            CyanContainer.copy(alpha = 0.55f),
-            CyanTertiary.copy(alpha = 0.45f),
-            CyanTertiary,
-            "Para ativar cobranças reais, adicione MERCADO_PAGO_BACKEND_URL (recomendado) ou MERCADO_PAGO_ACCESS_TOKEN no painel Secrets do AI Studio."
-        )
-    }
-
-    Surface(
-        shape = MaterialTheme.shapes.medium,
-        color = bg,
-        border = BorderStroke(1.dp, border),
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("mercadopago_status_banner")
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.Top
-        ) {
-            Icon(
-                imageVector = Icons.Filled.Info,
-                contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(18.dp)
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    text = configMode.displayLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = accent,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = message,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextPrimary
                 )
             }
         }
