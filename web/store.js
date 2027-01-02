@@ -1,12 +1,12 @@
 export const ASSET_CATEGORIES = [
-  { id: "TESOURO_SELIC", name: "Tesouro Selic", short: "Tesouro", color: "#10B981" },
-  { id: "CDB_RENDA_FIXA", name: "CDB / Renda Fixa", short: "CDB / RF", color: "#38BDF8" },
-  { id: "LCI_LCA", name: "LCI / LCA", short: "LCI/LCA", color: "#60A5FA" },
-  { id: "FIIS", name: "Fundos Imobiliários", short: "FIIs", color: "#F59E0B" },
-  { id: "ACOES", name: "Ações & ETFs", short: "Ações", color: "#A78BFA" },
-  { id: "CRIPTO", name: "Criptomoedas", short: "Cripto", color: "#FB923C" },
-  { id: "CAIXINHA", name: "Caixinha / Reserva", short: "Caixinha", color: "#2DD4BF" },
-  { id: "OUTROS", name: "Outros Ativos", short: "Outros", color: "#94A3B8" }
+  { id: "TESOURO_SELIC", name: "Tesouro Selic", short: "Tesouro", color: "#2E7D63" },
+  { id: "CDB_RENDA_FIXA", name: "CDB / Renda Fixa", short: "CDB / RF", color: "#5E849F" },
+  { id: "LCI_LCA", name: "LCI / LCA", short: "LCI/LCA", color: "#7C96B0" },
+  { id: "FIIS", name: "Fundos Imobiliários", short: "FIIs", color: "#B89B5E" },
+  { id: "ACOES", name: "Ações & ETFs", short: "Ações", color: "#8478A6" },
+  { id: "CRIPTO", name: "Criptomoedas", short: "Cripto", color: "#A87C5C" },
+  { id: "CAIXINHA", name: "Caixinha / Reserva", short: "Caixinha", color: "#4C9A96" },
+  { id: "OUTROS", name: "Outros Ativos", short: "Outros", color: "#7A8592" }
 ];
 
 export const INVESTOR_PROFILES = [

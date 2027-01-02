@@ -7,14 +7,20 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -25,10 +31,15 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Dashboard
@@ -104,10 +115,15 @@ import com.example.ui.OverviewScreen
 import com.example.ui.SettingsScreen
 import com.example.ui.SyncStatusPill
 import com.example.ui.TransactionsScreen
+import com.example.security.AppLockHelper
 import com.example.ui.theme.EmeraldBright
 import com.example.ui.theme.EmeraldPrimary
+import com.example.ui.theme.GoldBright
+import com.example.ui.theme.GoldSecondary
+import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.Meta10KTheme
 import com.example.ui.theme.ObsidianBg
+import com.example.ui.theme.ObsidianOutline
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianSurfaceVariant
 import com.example.ui.theme.TextMuted
@@ -166,10 +182,19 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.background
                 ) {
                     val pendingDeepLink by checkoutReturnUri.collectAsStateWithLifecycle()
-                    AppContent(
-                        checkoutReturnUri = pendingDeepLink,
-                        onConsumeCheckoutReturnUri = { _checkoutReturnUri.value = null }
-                    )
+                    var appUnlocked by rememberSaveable {
+                        mutableStateOf(!AppLockHelper.isLockEnabled(this@MainActivity))
+                    }
+                    if (appUnlocked) {
+                        AppContent(
+                            checkoutReturnUri = pendingDeepLink,
+                            onConsumeCheckoutReturnUri = { _checkoutReturnUri.value = null }
+                        )
+                    } else {
+                        BiometricLockGate(
+                            onUnlocked = { appUnlocked = true }
+                        )
+                    }
                 }
             }
         }
@@ -188,6 +213,149 @@ class MainActivity : ComponentActivity() {
             (uri.path.orEmpty().startsWith("/retorno"))
         ) {
             _checkoutReturnUri.value = uri
+        }
+    }
+}
+
+@Composable
+private fun BiometricLockGate(
+    onUnlocked: () -> Unit
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+
+    val credentialLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            onUnlocked()
+        } else {
+            errorMsg = "Autenticação necessária para acessar sua carteira."
+        }
+    }
+
+    fun triggerAuth() {
+        errorMsg = null
+        if (activity == null) {
+            onUnlocked()
+            return
+        }
+        AppLockHelper.authenticate(
+            activity = activity,
+            title = "Meta 10K",
+            subtitle = "Confirme sua identidade para acessar seu patrimônio",
+            onSuccess = onUnlocked,
+            onError = { msg ->
+                if (msg.isNotBlank()) errorMsg = msg
+            },
+            onFallbackToCredential = {
+                val intent = AppLockHelper.createDeviceCredentialIntent(
+                    context = context,
+                    title = "Meta 10K",
+                    subtitle = "Use o PIN, padrão ou senha do aparelho"
+                )
+                if (intent != null) {
+                    credentialLauncher.launch(intent)
+                } else {
+                    onUnlocked()
+                }
+            }
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        triggerAuth()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ObsidianBg)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = ObsidianSurface,
+            border = BorderStroke(1.dp, ObsidianOutline),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(GoldSecondary)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = ObsidianSurfaceVariant,
+                        border = BorderStroke(1.dp, GoldSecondary.copy(alpha = 0.45f)),
+                        modifier = Modifier.size(56.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Filled.Lock,
+                                contentDescription = "Sessão bloqueada",
+                                tint = GoldBright,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "META 10K",
+                        fontFamily = JetBrainsMonoFamily,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = GoldBright
+                    )
+                    Text(
+                        text = "Sessão protegida",
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = TextPrimary
+                    )
+                    Text(
+                        text = "Confirme sua biometria ou credencial do dispositivo para visualizar seu patrimônio consolidado.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary
+                    )
+                    if (!errorMsg.isNullOrBlank()) {
+                        Text(
+                            text = errorMsg.orEmpty(),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Button(
+                        onClick = { triggerAuth() },
+                        shape = RoundedCornerShape(8.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = EmeraldPrimary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("biometric_unlock_button")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Fingerprint,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.padding(horizontal = 4.dp))
+                        Text("Desbloquear acesso")
+                    }
+                }
+            }
         }
     }
 }
@@ -377,8 +545,8 @@ private fun AuthenticatedAppShell(
                         )
                         Text(
                             text = when {
-                                currentTab == AppTab.TRANSACTIONS -> "Histórico completo de depósitos"
-                                investorName.isNotEmpty() && currentTab != AppTab.SETTINGS -> "Olá, $investorName!"
+                                currentTab == AppTab.TRANSACTIONS -> "Extrato consolidado de operações"
+                                investorName.isNotEmpty() && currentTab != AppTab.SETTINGS -> investorName
                                 else -> stringResource(R.string.tagline_subtitle)
                             },
                             style = MaterialTheme.typography.labelSmall,

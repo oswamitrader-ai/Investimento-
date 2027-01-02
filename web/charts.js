@@ -30,25 +30,25 @@ export function renderDualArcHero(metrics) {
     <svg viewBox="0 0 ${size} ${size}" role="img" aria-label="Progresso das fases da meta">
       <defs>
         <linearGradient id="heroEmerald" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#10B981"/>
-          <stop offset="100%" stop-color="#34D399"/>
+          <stop offset="0%" stop-color="#1F6F54"/>
+          <stop offset="100%" stop-color="#4C9A7F"/>
         </linearGradient>
         <linearGradient id="heroGold" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stop-color="#F59E0B"/>
-          <stop offset="100%" stop-color="#FBBF24"/>
+          <stop offset="0%" stop-color="#B89B5E"/>
+          <stop offset="100%" stop-color="#D4BC88"/>
         </linearGradient>
       </defs>
-      <path d="${describeArc(cx, cy, outerR, startAngle, totalSweep)}" fill="none" stroke="#212D3B" stroke-width="15" stroke-linecap="round"/>
+      <path d="${describeArc(cx, cy, outerR, startAngle, totalSweep)}" fill="none" stroke="#1F262F" stroke-width="15" stroke-linecap="round"/>
       ${metrics.phaseOneProgress > 0 ? `<path d="${describeArc(cx, cy, outerR, startAngle, p1Sweep)}" fill="none" stroke="url(#heroEmerald)" stroke-width="15" stroke-linecap="round"/>` : ""}
-      <path d="${describeArc(cx, cy, innerR, startAngle, totalSweep)}" fill="none" stroke="#212D3B" stroke-width="11" stroke-linecap="round"/>
+      <path d="${describeArc(cx, cy, innerR, startAngle, totalSweep)}" fill="none" stroke="#1F262F" stroke-width="11" stroke-linecap="round"/>
       ${metrics.phaseTwoProgress > 0 ? `<path d="${describeArc(cx, cy, innerR, startAngle, p2Sweep)}" fill="none" stroke="url(#heroGold)" stroke-width="11" stroke-linecap="round"/>` : ""}
-      <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="#F1F5F9" font-family="JetBrains Mono, monospace" font-weight="700" font-size="22">
+      <text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="#ECEFF1" font-family="JetBrains Mono, monospace" font-weight="700" font-size="22">
         ${masked ? "R$ •••••" : formatBrlCompact(metrics.totalInvestedCents)}
       </text>
-      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#94A3B8" font-family="Plus Jakarta Sans, sans-serif" font-size="12">
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#9AA3AD" font-family="Plus Jakarta Sans, sans-serif" font-size="12">
         de ${formatBrlCompact(metrics.totalTargetCents)}
       </text>
-      <text x="${cx}" y="${cy + 36}" text-anchor="middle" fill="#34D399" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">
+      <text x="${cx}" y="${cy + 36}" text-anchor="middle" fill="#4C9A7F" font-family="JetBrains Mono, monospace" font-weight="700" font-size="12">
         ${Math.round(metrics.overallProgress * 100)}% concluído
       </text>
     </svg>
@@ -76,7 +76,7 @@ export function renderMonthlyBarChart(metrics) {
     const y = yFor(val);
     return `
       <line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="#1D2733" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
+      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#697380" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
     `;
   }).join("");
 
@@ -85,20 +85,20 @@ export function renderMonthlyBarChart(metrics) {
     const y = yFor(b.totalCents);
     const barH = Math.max(b.totalCents > 0 ? 4 : 0, pad.top + innerH - y);
     const hitGoal = b.totalCents >= goal;
-    const color = hitGoal ? "#34D399" : b.totalCents > 0 ? "#38BDF8" : "#212D3B";
+    const color = hitGoal ? "#4C9A7F" : b.totalCents > 0 ? "#5E849F" : "#1F262F";
     return `
       <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="6" fill="${color}">
         <title>${escapeHtml(b.label)}: ${formatBrl(b.totalCents)}</title>
       </rect>
-      <text x="${(x + barW / 2).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(b.label)}</text>
+      <text x="${(x + barW / 2).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#9AA3AD" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(b.label)}</text>
     `;
   }).join("");
 
   return `
     <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Investimentos mensais comparados à meta">
       ${gridLines}
-      <line x1="${pad.left}" y1="${goalY.toFixed(1)}" x2="${w - pad.right}" y2="${goalY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 5"/>
-      <text x="${w - pad.right}" y="${Math.max(12, goalY - 6).toFixed(1)}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="10">Meta ${formatBrlCompact(goal)}</text>
+      <line x1="${pad.left}" y1="${goalY.toFixed(1)}" x2="${w - pad.right}" y2="${goalY.toFixed(1)}" stroke="#D4BC88" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <text x="${w - pad.right}" y="${Math.max(12, goalY - 6).toFixed(1)}" text-anchor="end" fill="#D4BC88" font-family="JetBrains Mono, monospace" font-size="10">Meta ${formatBrlCompact(goal)}</text>
       ${rects}
     </svg>
   `;
@@ -128,33 +128,33 @@ export function renderCumulativeAreaChart(metrics) {
     const y = yFor(val);
     return `
       <line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="#1D2733" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
+      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#697380" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
     `;
   }).join("");
 
   const dots = bars.map((b, i) => `
-    <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(b.cumulativeCents).toFixed(1)}" r="4" fill="#34D399" stroke="#0A0E12" stroke-width="2">
+    <circle cx="${xFor(i).toFixed(1)}" cy="${yFor(b.cumulativeCents).toFixed(1)}" r="4" fill="#4C9A7F" stroke="#0B0E11" stroke-width="2">
       <title>${escapeHtml(b.label)}: ${formatBrl(b.cumulativeCents)}</title>
     </circle>
-    <text x="${xFor(i).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(b.label)}</text>
+    <text x="${xFor(i).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#9AA3AD" font-family="JetBrains Mono, monospace" font-size="10">${escapeHtml(b.label)}</text>
   `).join("");
 
   const goalLine = metrics.totalTargetCents <= maxVal
-    ? `<line x1="${pad.left}" y1="${yFor(metrics.totalTargetCents).toFixed(1)}" x2="${w - pad.right}" y2="${yFor(metrics.totalTargetCents).toFixed(1)}" stroke="#FBBF24" stroke-width="1.5" stroke-dasharray="5 5"/>`
+    ? `<line x1="${pad.left}" y1="${yFor(metrics.totalTargetCents).toFixed(1)}" x2="${w - pad.right}" y2="${yFor(metrics.totalTargetCents).toFixed(1)}" stroke="#D4BC88" stroke-width="1.5" stroke-dasharray="5 5"/>`
     : "";
 
   return `
     <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Evolução acumulada do patrimônio">
       <defs>
         <linearGradient id="cumAreaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#10B981" stop-opacity="0.38"/>
-          <stop offset="100%" stop-color="#10B981" stop-opacity="0.02"/>
+          <stop offset="0%" stop-color="#1F6F54" stop-opacity="0.38"/>
+          <stop offset="100%" stop-color="#1F6F54" stop-opacity="0.02"/>
         </linearGradient>
       </defs>
       ${gridLines}
       ${goalLine}
       ${areaPath ? `<path d="${areaPath}" fill="url(#cumAreaGrad)"/>` : ""}
-      ${linePath ? `<path d="${linePath}" fill="none" stroke="#34D399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
+      ${linePath ? `<path d="${linePath}" fill="none" stroke="#4C9A7F" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>` : ""}
       ${dots}
     </svg>
   `;
@@ -171,8 +171,8 @@ export function renderCategoryDonut(metrics) {
   if (!slices.length) {
     return `
       <svg viewBox="0 0 ${size} ${size}" style="width:190px;height:190px;margin:0 auto;display:block">
-        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#212D3B" stroke-width="22"/>
-        <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#64748B" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Sem investimentos</text>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1F262F" stroke-width="22"/>
+        <text x="${cx}" y="${cy + 5}" text-anchor="middle" fill="#697380" font-size="12" font-family="Plus Jakarta Sans, sans-serif">Sem investimentos</text>
       </svg>
     `;
   }
@@ -189,8 +189,8 @@ export function renderCategoryDonut(metrics) {
     <svg viewBox="0 0 ${size} ${size}" style="width:190px;height:190px;margin:0 auto;display:block" role="img" aria-label="Distribuição da carteira">
       <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#18212C" stroke-width="22"/>
       ${arcs}
-      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#94A3B8" font-size="10" font-family="Plus Jakarta Sans, sans-serif">TOTAL</text>
-      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#F1F5F9" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#9AA3AD" font-size="10" font-family="Plus Jakarta Sans, sans-serif">TOTAL</text>
+      <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#ECEFF1" font-size="14" font-weight="700" font-family="JetBrains Mono, monospace">
         ${metrics.profile.hideBalances ? "••••" : formatBrlCompact(metrics.totalInvestedCents)}
       </text>
     </svg>
@@ -230,13 +230,13 @@ export function renderSimulatorCurves(suite, totalTargetCents, phaseOneTargetCen
     const y = yFor(val);
     return `
       <line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="#1D2733" stroke-width="1"/>
-      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#64748B" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
+      <text x="${pad.left - 8}" y="${y + 4}" text-anchor="end" fill="#697380" font-family="JetBrains Mono, monospace" font-size="10">${formatBrlCompact(val)}</text>
     `;
   }).join("");
 
   const xTicks = [0, Math.round(chartMonths * 0.25), Math.round(chartMonths * 0.5), Math.round(chartMonths * 0.75), chartMonths]
     .filter((v, idx, arr) => arr.indexOf(v) === idx)
-    .map((m) => `<text x="${xFor(m).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#94A3B8" font-family="JetBrains Mono, monospace" font-size="10">${m === 0 ? "Hoje" : `${m}m`}</text>`)
+    .map((m) => `<text x="${xFor(m).toFixed(1)}" y="${h - 14}" text-anchor="middle" fill="#9AA3AD" font-family="JetBrains Mono, monospace" font-size="10">${m === 0 ? "Hoje" : `${m}m`}</text>`)
     .join("");
 
   const targetY = yFor(totalTargetCents);
@@ -255,10 +255,10 @@ export function renderSimulatorCurves(suite, totalTargetCents, phaseOneTargetCen
     <svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Curvas comparativas de simulação">
       ${grid}
       ${phaseOneTargetCents > 0 && phaseOneTargetCents < totalTargetCents
-        ? `<line x1="${pad.left}" y1="${p1Y.toFixed(1)}" x2="${w - pad.right}" y2="${p1Y.toFixed(1)}" stroke="#10B981" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="4 4"/>`
+        ? `<line x1="${pad.left}" y1="${p1Y.toFixed(1)}" x2="${w - pad.right}" y2="${p1Y.toFixed(1)}" stroke="#1F6F54" stroke-opacity="0.4" stroke-width="1.2" stroke-dasharray="4 4"/>`
         : ""}
-      <line x1="${pad.left}" y1="${targetY.toFixed(1)}" x2="${w - pad.right}" y2="${targetY.toFixed(1)}" stroke="#FBBF24" stroke-width="1.6" stroke-dasharray="6 4"/>
-      <text x="${w - pad.right}" y="${Math.max(13, targetY - 6).toFixed(1)}" text-anchor="end" fill="#FBBF24" font-family="JetBrains Mono, monospace" font-size="10">Meta ${formatBrlCompact(totalTargetCents)}</text>
+      <line x1="${pad.left}" y1="${targetY.toFixed(1)}" x2="${w - pad.right}" y2="${targetY.toFixed(1)}" stroke="#D4BC88" stroke-width="1.6" stroke-dasharray="6 4"/>
+      <text x="${w - pad.right}" y="${Math.max(13, targetY - 6).toFixed(1)}" text-anchor="end" fill="#D4BC88" font-family="JetBrains Mono, monospace" font-size="10">Meta ${formatBrlCompact(totalTargetCents)}</text>
       ${paths}
       ${xTicks}
     </svg>

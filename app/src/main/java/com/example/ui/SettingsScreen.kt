@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.Manifest
+import android.app.Activity
 import android.app.TimePickerDialog
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,11 +45,16 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Policy
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VisibilityOff
+import com.example.security.AppLockHelper
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -104,6 +110,7 @@ import com.example.ui.theme.GoldBright
 import com.example.ui.theme.GoldSecondary
 import com.example.ui.theme.JetBrainsMonoFamily
 import com.example.ui.theme.ObsidianOutline
+import com.example.ui.theme.ObsidianOutlineSubtle
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianSurfaceVariant
 import com.example.ui.theme.TextMuted
@@ -379,7 +386,7 @@ fun SettingsScreen(
                     )
 
                     Text(
-                        text = "Perfil de investidor (usado pelo Mentor IA)",
+                        text = "Perfil de investidor (utilizado na Análise & Projeção)",
                         style = MaterialTheme.typography.labelMedium,
                         color = TextSecondary
                     )
@@ -1110,9 +1117,231 @@ fun SettingsScreen(
             }
         }
 
+        // 5. Security, Governance & Legal Info Section
+        item {
+            var biometricEnabled by remember { mutableStateOf(AppLockHelper.isLockEnabled(context)) }
+            var legalDialogType by remember { mutableStateOf<String?>(null) } // "privacy" | "terms"
+            val activity = context as? Activity
+            val credentialLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.StartActivityForResult()
+            ) { result ->
+                if (result.resultCode == Activity.RESULT_OK) {
+                    AppLockHelper.setLockEnabled(context, true)
+                    biometricEnabled = true
+                    onShowFeedback("Bloqueio por biometria/PIN ativado.")
+                } else {
+                    onShowFeedback("Ativação cancelada.")
+                }
+            }
+
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = ObsidianSurface,
+                border = BorderStroke(1.dp, ObsidianOutline),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Shield,
+                            contentDescription = null,
+                            tint = GoldBright
+                        )
+                        Column {
+                            Text(
+                                text = "Segurança e Governança",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary
+                            )
+                            Text(
+                                text = "Proteção do aplicativo e informações legais",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f).padding(end = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Fingerprint,
+                                contentDescription = null,
+                                tint = EmeraldBright,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "Bloqueio por Biometria / PIN",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = TextPrimary
+                                )
+                                Text(
+                                    text = "Exige validação ao abrir o aplicativo",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = TextSecondary
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = biometricEnabled,
+                            onCheckedChange = { enable ->
+                                if (!enable) {
+                                    AppLockHelper.setLockEnabled(context, false)
+                                    biometricEnabled = false
+                                    onShowFeedback("Bloqueio do aplicativo desativado.")
+                                } else {
+                                    if (!AppLockHelper.canAuthenticate(context)) {
+                                        onShowFeedback("Configure uma senha ou biometria nas configurações do Android primeiro.")
+                                    } else if (activity != null) {
+                                        AppLockHelper.authenticate(
+                                            activity = activity,
+                                            title = "Ativar bloqueio Meta 10K",
+                                            subtitle = "Confirme sua identidade para ativar a proteção",
+                                            onSuccess = {
+                                                AppLockHelper.setLockEnabled(context, true)
+                                                biometricEnabled = true
+                                                onShowFeedback("Bloqueio por biometria/PIN ativado.")
+                                            },
+                                            onError = { msg ->
+                                                if (msg.isNotBlank()) onShowFeedback(msg)
+                                            },
+                                            onFallbackToCredential = {
+                                                val intent = AppLockHelper.createDeviceCredentialIntent(
+                                                    context = context,
+                                                    title = "Ativar bloqueio Meta 10K",
+                                                    subtitle = "Confirme seu PIN, padrão ou senha"
+                                                )
+                                                if (intent != null) {
+                                                    credentialLauncher.launch(intent)
+                                                } else {
+                                                    onShowFeedback("Nenhum bloqueio configurado no aparelho.")
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
+                                checkedTrackColor = EmeraldPrimary
+                            ),
+                            modifier = Modifier.testTag("settings_biometric_lock_switch")
+                        )
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = ObsidianSurfaceVariant,
+                        border = BorderStroke(1.dp, ObsidianOutlineSubtle),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Aviso Legal: as projeções, simulações e análises apresentadas neste aplicativo têm caráter exclusivamente informativo e educacional, não constituindo recomendação de investimento, consultoria financeira ou oferta de valores mobiliários.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = { legalDialogType = "privacy" },
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, ObsidianOutline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_privacy_policy_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Policy,
+                                contentDescription = null,
+                                tint = GoldBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Privacidade", color = TextPrimary, maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = { legalDialogType = "terms" },
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, ObsidianOutline),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                                .testTag("settings_terms_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Gavel,
+                                contentDescription = null,
+                                tint = GoldBright,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Termos", color = TextPrimary, maxLines = 1)
+                        }
+                    }
+                }
+            }
+
+            legalDialogType?.let { type ->
+                AlertDialog(
+                    onDismissRequest = { legalDialogType = null },
+                    containerColor = ObsidianSurface,
+                    shape = RoundedCornerShape(10.dp),
+                    title = {
+                        Text(
+                            text = if (type == "privacy") "Política de Privacidade" else "Termos de Uso",
+                            color = TextPrimary
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = if (type == "privacy") {
+                                "Seus registros patrimoniais permanecem vinculados exclusivamente à sua conta Google ou localmente neste dispositivo. Não comercializamos nem compartilhamos dados pessoais com terceiros. Pagamentos via Pix, Cartão ou Boleto são processados diretamente pelo Mercado Pago sob criptografia. Você pode ocultar valores, exportar ou excluir seus dados a qualquer momento."
+                            } else {
+                                "O Meta 10K é uma ferramenta pessoal de organização e acompanhamento patrimonial. Cálculos de juros compostos, datas estimadas e diagnósticos automáticos dependem dos parâmetros informados pelo usuário e não garantem rentabilidade futura. Decisões financeiras são de responsabilidade exclusiva do investidor."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = TextSecondary
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = { legalDialogType = null },
+                            shape = RoundedCornerShape(8.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary)
+                        ) {
+                            Text("Entendido")
+                        }
+                    }
+                )
+            }
+        }
+
         item {
             Text(
-                text = "Meta 10K • Versão 1.0",
+                text = "Meta 10K · Versão 1.0 · Private Wealth",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextMuted,
                 modifier = Modifier.padding(horizontal = 4.dp)

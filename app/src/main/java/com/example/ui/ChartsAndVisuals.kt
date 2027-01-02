@@ -90,16 +90,22 @@ fun DualMilestoneArcHero(
     metrics: DashboardMetrics,
     modifier: Modifier = Modifier
 ) {
-    val animP1 by animateFloatAsState(
-        targetValue = metrics.phaseOneProgress,
-        animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-        label = "p1_arc"
+    val animOverall by animateFloatAsState(
+        targetValue = metrics.overallProgress.coerceIn(0f, 1f),
+        animationSpec = tween(durationMillis = 700, easing = FastOutSlowInEasing),
+        label = "overall_progress"
     )
-    val animP2 by animateFloatAsState(
-        targetValue = metrics.phaseTwoProgress,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "p2_arc"
-    )
+    val phases = metrics.profile.safeGoalPhases()
+    val hideBalances = metrics.profile.hideBalances
+    val remainingCents = (metrics.profile.totalTargetCents - metrics.totalInvestedCents).coerceAtLeast(0L)
+    val phaseOneReached = metrics.phaseOneProgress >= 1f
+    val badgeLabel = if (phaseOneReached) {
+        if (phases.size > 2) "ETAPA 2+ · ${phases.size} FASES"
+        else if (phases.size == 2) "ETAPA 2 · META ${metrics.profile.targetYear}"
+        else "META ATINGIDA"
+    } else {
+        "ETAPA 1 · ${FormatUtils.formatBrlCompact(metrics.profile.phaseOneTargetCents)}"
+    }
 
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
@@ -107,23 +113,24 @@ fun DualMilestoneArcHero(
         border = androidx.compose.foundation.BorderStroke(1.dp, ObsidianOutline),
         modifier = modifier.fillMaxWidth()
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            EmeraldPrimary.copy(alpha = 0.14f),
-                            ObsidianSurface
-                        ),
-                        radius = 700f
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Subtle institutional champagne hairline bar across top
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.dp)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(EmeraldPrimary, GoldSecondary, EmeraldPrimary.copy(alpha = 0.25f))
+                        )
                     )
-                )
-                .padding(20.dp)
-        ) {
+            )
+
             Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -131,128 +138,126 @@ fun DualMilestoneArcHero(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "PATRIMÔNIO ACUMULADO",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextSecondary
+                        text = "PATRIMÔNIO CONSOLIDADO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                        letterSpacing = 1.1.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
-                    val phases = metrics.profile.safeGoalPhases()
                     Surface(
-                        shape = RoundedCornerShape(999.dp),
-                        color = if (metrics.phaseOneProgress >= 1f) {
-                            GoldSecondary.copy(alpha = 0.18f)
-                        } else {
-                            EmeraldPrimary.copy(alpha = 0.18f)
-                        }
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (phaseOneReached) GoldSecondary.copy(alpha = 0.14f) else EmeraldPrimary.copy(alpha = 0.18f),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (phaseOneReached) GoldSecondary.copy(alpha = 0.4f) else EmeraldPrimary.copy(alpha = 0.45f)
+                        )
                     ) {
-                        val badgeLabel = if (metrics.phaseOneProgress >= 1f) {
-                            if (phases.size > 2) "FASE 2+ • ${phases.size} ETAPAS"
-                            else if (phases.size == 2) "FASE 2 • META ${metrics.profile.targetYear}"
-                            else "META CONCLUÍDA"
-                        } else {
-                            "FASE 1 • ${FormatUtils.formatBrlCompact(metrics.profile.phaseOneTargetCents)}"
-                        }
                         Text(
                             text = badgeLabel,
                             style = MaterialTheme.typography.labelSmall,
                             fontFamily = JetBrainsMonoFamily,
-                            color = if (metrics.phaseOneProgress >= 1f) GoldBright else EmeraldBright,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                            fontSize = 10.sp,
+                            color = if (phaseOneReached) GoldBright else EmeraldBright,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(216.dp)
-                ) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val outerStroke = 16.dp.toPx()
-                        val innerStroke = 12.dp.toPx()
-                        val outerPad = outerStroke / 2f + 4.dp.toPx()
-                        val innerPad = outerPad + outerStroke + 10.dp.toPx()
-
-                        // Outer track: Phase 1 (Primeiros R$ 5 mil)
-                        drawArc(
-                            color = ObsidianSurfaceHigh,
-                            startAngle = 140f,
-                            sweepAngle = 260f,
-                            useCenter = false,
-                            topLeft = Offset(outerPad, outerPad),
-                            size = Size(size.width - outerPad * 2, size.height - outerPad * 2),
-                            style = Stroke(width = outerStroke, cap = StrokeCap.Round)
-                        )
-
-                        if (animP1 > 0f) {
-                            drawArc(
-                                brush = Brush.sweepGradient(
-                                    colors = listOf(EmeraldPrimary, EmeraldBright, EmeraldPrimary)
-                                ),
-                                startAngle = 140f,
-                                sweepAngle = 260f * animP1,
-                                useCenter = false,
-                                topLeft = Offset(outerPad, outerPad),
-                                size = Size(size.width - outerPad * 2, size.height - outerPad * 2),
-                                style = Stroke(width = outerStroke, cap = StrokeCap.Round)
-                            )
-                        }
-
-                        // Inner track: Phase 2 (+R$ 5 mil em 2027)
-                        drawArc(
-                            color = ObsidianSurfaceHigh,
-                            startAngle = 140f,
-                            sweepAngle = 260f,
-                            useCenter = false,
-                            topLeft = Offset(innerPad, innerPad),
-                            size = Size(size.width - innerPad * 2, size.height - innerPad * 2),
-                            style = Stroke(width = innerStroke, cap = StrokeCap.Round)
-                        )
-
-                        if (animP2 > 0f) {
-                            drawArc(
-                                brush = Brush.sweepGradient(
-                                    colors = listOf(GoldSecondary, GoldBright, GoldSecondary)
-                                ),
-                                startAngle = 140f,
-                                sweepAngle = 260f * animP2,
-                                useCenter = false,
-                                topLeft = Offset(innerPad, innerPad),
-                                size = Size(size.width - innerPad * 2, size.height - innerPad * 2),
-                                style = Stroke(width = innerStroke, cap = StrokeCap.Round)
-                            )
-                        }
-                    }
-
-                    val hideBalances = metrics.profile.hideBalances
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                // Primary consolidated balance block
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.totalInvestedCents),
+                        fontFamily = JetBrainsMonoFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 30.sp,
+                        letterSpacing = (-0.8).sp,
+                        color = TextPrimary
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            text = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(metrics.totalInvestedCents),
-                            fontFamily = JetBrainsMonoFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 23.sp,
-                            color = TextPrimary
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "de ${FormatUtils.formatBrlWhole(metrics.profile.totalTargetCents)}",
+                            text = "Meta total: ${FormatUtils.formatBrlWhole(metrics.profile.totalTargetCents)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
-                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "${(metrics.overallProgress * 100).toInt()}% concluído",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = EmeraldBright
+                            text = "${(metrics.overallProgress * 100).toInt()}% executado",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (metrics.overallProgress >= 1f) GoldBright else EmeraldBright
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.height(10.dp))
+                // Crisp flat institutional progress bar with phase-1 marker
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val p1Ratio = (metrics.profile.phaseOneTargetCents.toFloat() /
+                        metrics.profile.totalTargetCents.coerceAtLeast(1L).toFloat()).coerceIn(0.05f, 0.95f)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(3.dp))
+                            .background(ObsidianSurfaceHigh)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(fraction = animOverall)
+                                .height(8.dp)
+                                .clip(RoundedCornerShape(3.dp))
+                                .background(if (metrics.overallProgress >= 1f) GoldSecondary else EmeraldPrimary)
+                        )
+                        if (phases.size > 1) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(fraction = p1Ratio)
+                                    .height(8.dp),
+                                contentAlignment = Alignment.CenterEnd
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .width(2.dp)
+                                        .height(8.dp)
+                                        .background(GoldBright.copy(alpha = 0.85f))
+                                )
+                            }
+                        }
+                    }
 
-                // Individual phase track (every custom phase from Goals)
-                val phases = metrics.profile.safeGoalPhases()
-                val hideBalances = metrics.profile.hideBalances
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Etapa 1: ${FormatUtils.formatBrlCompact(metrics.profile.phaseOneTargetCents)}",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            color = if (phaseOneReached) EmeraldBright else TextMuted
+                        )
+                        Text(
+                            text = if (hideBalances) "Saldo restante: R$ •••••"
+                            else if (remainingCents == 0L) "Meta integral atingida"
+                            else "Restante: ${FormatUtils.formatBrlWhole(remainingCents)}",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 10.sp,
+                            color = TextSecondary
+                        )
+                    }
+                }
+
+                // Hairline divider
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(ObsidianOutlineSubtle)
+                )
+
+                // Individual phase allocation strip
                 var cumulativeStart = 0L
                 val phaseItems = phases.mapIndexed { index, phase ->
                     val target = phase.targetCents.coerceAtLeast(1L)
@@ -277,18 +282,19 @@ fun DualMilestoneArcHero(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "TRILHA DAS FASES",
+                        text = "ETAPAS DO PATRIMÔNIO",
                         style = MaterialTheme.typography.labelSmall,
                         color = TextSecondary,
-                        letterSpacing = 0.8.sp
+                        letterSpacing = 0.9.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
-                        text = "$completedPhasesCount/${phases.size} concluídas",
+                        text = "$completedPhasesCount/${phases.size} atingidas",
                         fontFamily = JetBrainsMonoFamily,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = if (completedPhasesCount == phases.size && phases.isNotEmpty()) {
-                            EmeraldBright
+                            GoldBright
                         } else {
                             TextSecondary
                         }
@@ -307,17 +313,17 @@ fun DualMilestoneArcHero(
                         val isCurrent = index == firstIncompleteIndex
                         val accent = when {
                             completed -> EmeraldBright
-                            index == 0 -> EmeraldBright
                             index % 2 == 1 -> GoldBright
+                            index == 0 -> EmeraldBright
                             else -> CyanTertiary
                         }
                         val statusText = when {
-                            completed -> "Concluída!"
-                            hideBalances -> "Falta R$ •••••"
-                            else -> "Falta ${FormatUtils.formatBrlWhole(remainingInPhase)}"
+                            completed -> "Atingida"
+                            hideBalances -> "Resta R$ •••••"
+                            else -> "Resta ${FormatUtils.formatBrlWhole(remainingInPhase)}"
                         }
                         PhaseTrackCard(
-                            badge = "F${index + 1}",
+                            badge = "E${index + 1}",
                             title = phase.title,
                             currentText = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(investedInPhase),
                             statusText = statusText,
@@ -461,15 +467,15 @@ private fun PhaseTrackCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
                     .background(ObsidianSurfaceHigh)
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(fraction = progress.coerceIn(0f, 1f))
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp))
                         .background(accent)
                 )
             }
@@ -512,7 +518,7 @@ fun MilestoneBadgesStrip(
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "Marcos Visuais da Jornada",
+                    text = "Marcos Patrimoniais",
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary
                 )
@@ -537,22 +543,22 @@ fun MilestoneBadgesStrip(
                         Box(
                             modifier = Modifier
                                 .size(38.dp)
-                                .clip(CircleShape)
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(
-                                    if (unlocked) color.copy(alpha = 0.18f) else ObsidianSurfaceVariant
+                                    if (unlocked) color.copy(alpha = 0.14f) else ObsidianSurfaceVariant
                                 )
                                 .border(
-                                    width = 1.5.dp,
-                                    color = if (unlocked) color else ObsidianOutline,
-                                    shape = CircleShape
+                                    width = 1.dp,
+                                    color = if (unlocked) color.copy(alpha = 0.7f) else ObsidianOutline,
+                                    shape = RoundedCornerShape(8.dp)
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = if (unlocked) Icons.Filled.CheckCircle else Icons.Filled.Flag,
-                                contentDescription = "$label ${if (unlocked) "conquistado" else "pendente"}",
+                                contentDescription = "$label ${if (unlocked) "atingido" else "pendente"}",
                                 tint = color,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                         Text(

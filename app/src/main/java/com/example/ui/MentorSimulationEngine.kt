@@ -260,7 +260,7 @@ object MentorSimulationEngine {
             monthsToPhaseOne = monthsToPhaseOne,
             phaseOneDateLabel = when (monthsToPhaseOne) {
                 null -> "+15 anos"
-                0 -> "Concluída!"
+                0 -> "Meta atingida"
                 else -> formatFutureDate(monthsToPhaseOne)
             },
             totalDepositedAtGoalCents = depositedAtGoal,

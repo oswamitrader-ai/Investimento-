@@ -699,7 +699,7 @@ private fun StatementMiniStat(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(8.dp),
         color = ObsidianSurfaceVariant,
         border = BorderStroke(1.dp, ObsidianOutlineSubtle),
         modifier = modifier
@@ -759,8 +759,8 @@ private fun TransactionRowCard(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(8.dp))
                     .background(tx.origin.accent.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -768,7 +768,7 @@ private fun TransactionRowCard(
                     imageVector = tx.origin.icon,
                     contentDescription = tx.origin.label,
                     tint = tx.origin.accent,
-                    modifier = Modifier.size(19.dp)
+                    modifier = Modifier.size(18.dp)
                 )
             }
 
@@ -788,11 +788,12 @@ private fun TransactionRowCard(
                         color = EmeraldBright
                     )
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = tx.origin.accent.copy(alpha = 0.16f)
+                        shape = RoundedCornerShape(4.dp),
+                        color = tx.origin.accent.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, tx.origin.accent.copy(alpha = 0.35f))
                     ) {
                         Text(
-                            text = tx.origin.badge,
+                            text = if (tx.isMercadoPago) "Liquidado · ${tx.origin.badge}" else tx.origin.badge,
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
                             color = tx.origin.accent,
@@ -800,12 +801,13 @@ private fun TransactionRowCard(
                         )
                     }
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (phase == GoalPhase.META_2027) GoldSecondary.copy(alpha = 0.16f) else EmeraldPrimary.copy(alpha = 0.16f)
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (phase == GoalPhase.META_2027) GoldSecondary.copy(alpha = 0.14f) else EmeraldPrimary.copy(alpha = 0.16f)
                     ) {
                         Text(
-                            text = if (phase == GoalPhase.META_2027) "F2+" else "F1",
+                            text = if (phase == GoalPhase.META_2027) "E2+" else "E1",
                             style = MaterialTheme.typography.labelSmall,
+                            fontFamily = JetBrainsMonoFamily,
                             fontSize = 10.sp,
                             color = if (phase == GoalPhase.META_2027) GoldBright else EmeraldBright,
                             modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
@@ -862,41 +864,82 @@ private fun TransactionDetailDialog(
     onDelete: () -> Unit
 ) {
     val c = tx.contribution
+    val protocolSeed = c.id.ifBlank { "${c.investedDateMillis}_${c.amountCents}" }
+        .replace(Regex("[^A-Za-z0-9]"), "")
+        .uppercase()
+        .take(8)
+        .padEnd(8, '0')
+    val protocolCode = "M10K-$protocolSeed"
+    val statusLabel = if (tx.isMercadoPago) "LIQUIDADO · MERCADO PAGO" else "REGISTRADO MANUALMENTE"
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianSurface,
+        shape = RoundedCornerShape(10.dp),
         title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Icon(
-                    imageVector = tx.origin.icon,
-                    contentDescription = null,
-                    tint = tx.origin.accent,
-                    modifier = Modifier.size(22.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(2.dp)
+                        .background(GoldSecondary)
                 )
-                Text(
-                    text = "Comprovante da Transação",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "COMPROVANTE DE OPERAÇÃO",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                        letterSpacing = 0.9.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(4.dp),
+                        color = if (tx.isMercadoPago) EmeraldPrimary.copy(alpha = 0.18f) else ObsidianSurfaceVariant,
+                        border = BorderStroke(
+                            1.dp,
+                            if (tx.isMercadoPago) EmeraldPrimary.copy(alpha = 0.45f) else ObsidianOutline
+                        )
+                    ) {
+                        Text(
+                            text = if (tx.isMercadoPago) "LIQUIDADO" else "REGISTRADO",
+                            fontFamily = JetBrainsMonoFamily,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (tx.isMercadoPago) EmeraldBright else TextSecondary,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(c.amountCents),
-                    fontFamily = JetBrainsMonoFamily,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
-                    color = EmeraldBright
-                )
-                HorizontalDivider(color = ObsidianOutlineSubtle)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = statusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = JetBrainsMonoFamily,
+                        fontSize = 10.sp,
+                        color = if (tx.isMercadoPago) EmeraldBright else GoldBright
+                    )
+                    Text(
+                        text = if (hideBalances) "R$ •••••" else FormatUtils.formatBrl(c.amountCents),
+                        fontFamily = JetBrainsMonoFamily,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 26.sp,
+                        color = TextPrimary
+                    )
+                }
+                HorizontalDivider(color = ObsidianOutline)
+                DetailRow("Protocolo", protocolCode, mono = true)
                 DetailRow("Data e hora", tx.dateTimeText)
-                DetailRow("Origem / Método", tx.origin.label)
-                DetailRow("Categoria", c.safeCategory().displayName)
-                DetailRow("Etapa", if (c.safePhase() == GoalPhase.META_2027) "Fase 2+ (F2+)" else "Fase 1 (F1)")
+                DetailRow("Origem / Liquidação", tx.origin.label)
+                DetailRow("Classe do ativo", c.safeCategory().displayName)
+                DetailRow("Etapa patrimonial", if (c.safePhase() == GoalPhase.META_2027) "Etapa 2+ (E2+)" else "Etapa 1 (E1)")
                 if (tx.paymentId != null) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -926,13 +969,20 @@ private fun TransactionDetailDialog(
                     }
                 }
                 if (c.note.isNotBlank()) {
-                    DetailRow("Observação", c.note)
+                    DetailRow("Descrição", c.note)
                 }
+                HorizontalDivider(color = ObsidianOutlineSubtle)
+                Text(
+                    text = "Registro informativo para controle patrimonial pessoal. Não substitui extrato oficial de instituição financeira.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
             }
         },
         confirmButton = {
             Button(
                 onClick = onEdit,
+                shape = RoundedCornerShape(8.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                 modifier = Modifier.testTag("tx_detail_edit_button")
             ) {
@@ -956,9 +1006,24 @@ private fun TransactionDetailDialog(
 }
 
 @Composable
-private fun DetailRow(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(text = label, style = MaterialTheme.typography.labelSmall, color = TextMuted)
-        Text(text = value, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+private fun DetailRow(label: String, value: String, mono: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = TextMuted,
+            modifier = Modifier.padding(end = 12.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = if (mono) JetBrainsMonoFamily else MaterialTheme.typography.bodySmall.fontFamily,
+            fontWeight = FontWeight.Medium,
+            color = TextPrimary
+        )
     }
 }

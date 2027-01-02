@@ -171,8 +171,8 @@ fun OverviewScreen(
                     iconTint = GoldBright,
                     label = "Previsão ${metrics.profile.targetYear}",
                     value = when (val m = metrics.estimatedMonthsRemaining) {
-                        null -> "Defina ritmo"
-                        0 -> "Concluída!"
+                        null -> "Sem projeção"
+                        0 -> "Meta atingida"
                         1 -> "1 mês"
                         else -> "$m meses"
                     },
@@ -239,8 +239,8 @@ fun OverviewScreen(
                         }
                         OutlinedButton(
                             onClick = onOpenAddSheet,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.5f)),
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.6f)),
                             modifier = Modifier.testTag("open_custom_add_button")
                         ) {
                             Icon(
@@ -272,12 +272,12 @@ fun OverviewScreen(
                                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     onQuickAdd(cents)
                                 },
-                                shape = RoundedCornerShape(14.dp),
+                                shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = ObsidianSurfaceVariant,
                                     contentColor = EmeraldBright
                                 ),
-                                border = BorderStroke(1.dp, EmeraldPrimary.copy(alpha = 0.35f)),
+                                border = BorderStroke(1.dp, ObsidianOutline),
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                                 modifier = Modifier.testTag("quick_add_${cents / 100}")
                             ) {
@@ -298,8 +298,8 @@ fun OverviewScreen(
         item {
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = CyanTertiary.copy(alpha = 0.10f),
-                border = BorderStroke(1.dp, CyanTertiary.copy(alpha = 0.35f)),
+                color = ObsidianSurface,
+                border = BorderStroke(1.dp, com.example.ui.theme.GoldSecondary.copy(alpha = 0.4f)),
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(MaterialTheme.shapes.large)
@@ -313,26 +313,26 @@ fun OverviewScreen(
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(CyanTertiary.copy(alpha = 0.18f)),
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(com.example.ui.theme.GoldSecondary.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            tint = CyanTertiary,
-                            modifier = Modifier.size(22.dp)
+                            tint = GoldBright,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Receber dica personalizada para sua meta",
+                            text = "Análise & Projeção Patrimonial",
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Analise seu ritmo rumo aos R$ 5 mil e 2027 com IA",
+                            text = "Simule cenários de rentabilidade e prazo rumo a ${metrics.profile.targetYear}",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -547,12 +547,12 @@ fun OverviewScreen(
                             modifier = Modifier.size(34.dp)
                         )
                         Text(
-                            text = "Comece sua jornada hoje",
+                            text = "Inicie sua carteira",
                             style = MaterialTheme.typography.titleMedium,
                             color = TextPrimary
                         )
                         Text(
-                            text = "Use os botões de Investimento Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!",
+                            text = "Utilize os valores rápidos ou o botão + para registrar seu primeiro investimento.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )

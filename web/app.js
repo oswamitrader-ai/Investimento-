@@ -85,7 +85,7 @@ const ICONS = {
 const TABS = [
   { id: "overview", label: "Painel", icon: ICONS.overview },
   { id: "charts", label: "Gráficos", icon: ICONS.charts },
-  { id: "mentor", label: "Mentor IA", icon: ICONS.mentor },
+  { id: "mentor", label: "Análise", icon: ICONS.mentor },
   { id: "goals", label: "Metas", icon: ICONS.goals },
   { id: "transactions", label: "Transações", icon: ICONS.receipt },
   { id: "settings", label: "Ajustes", icon: ICONS.settings }
@@ -373,10 +373,10 @@ function renderChrome() {
       ? "Transações"
       : "Meta 10K";
   topbarSubtitle.textContent = currentTab === "transactions"
-    ? "Histórico completo de depósitos"
+    ? "Extrato consolidado de operações"
     : investorName && currentTab !== "settings"
-      ? `Olá, ${investorName}!`
-      : "Metas visuais e constância";
+      ? investorName
+      : "Gestão patrimonial e disciplina";
 
   if (topbarSyncPill) {
     if (currentUser) {
@@ -807,14 +807,47 @@ function renderOverview(metrics) {
     { threshold: finalTargetForBadge, label: formatBrlCompact(finalTargetForBadge) }
   ];
 
+  const remainingTotalCents = Math.max(0, metrics.totalTargetCents - metrics.totalInvestedCents);
+  const overallPct = Math.round(metrics.overallProgress * 100);
+  const p1RatioPct = Math.max(5, Math.min(95, (metrics.phaseOneTargetCents / Math.max(1, metrics.totalTargetCents)) * 100));
+  const instBadge = metrics.phaseOneProgress >= 1
+    ? phases.length > 2
+      ? `ETAPA 2+ · ${phases.length} FASES`
+      : phases.length === 2
+        ? `ETAPA 2 · META ${metrics.profile.targetYear}`
+        : "META ATINGIDA"
+    : `ETAPA 1 · ${formatBrlCompact(metrics.phaseOneTargetCents)}`;
+
   return `
     <section class="card-hero">
-      <div class="hero-centered">
-        <div class="card-header" style="width:100%;margin-bottom:4px">
-          <span class="kpi-label">PATRIMÔNIO ACUMULADO</span>
-          <span class="badge ${metrics.phaseOneProgress >= 1 ? "badge-gold" : "badge-emerald"}">${escapeHtml(badgeText)}</span>
+      <div class="hero-top-accent"></div>
+      <div class="hero-inst-body">
+        <div class="card-header" style="width:100%">
+          <span class="kpi-label" style="letter-spacing:0.09em">PATRIMÔNIO CONSOLIDADO</span>
+          <span class="badge ${metrics.phaseOneProgress >= 1 ? "badge-gold" : "badge-emerald"}">${escapeHtml(instBadge)}</span>
         </div>
-        <div class="hero-arc-wrap">${renderDualArcHero(metrics)}</div>
+
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="hero-balance-value">${money(metrics.totalInvestedCents)}</div>
+          <div class="hero-meta-row">
+            <span>Meta total: ${formatBrlWhole(metrics.totalTargetCents)}</span>
+            <span class="mono" style="font-weight:700;color:${metrics.overallProgress >= 1 ? "var(--gold-bright)" : "var(--emerald-bright)"}">${overallPct}% executado</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div class="hero-progress-track">
+            <div class="hero-progress-fill ${metrics.overallProgress >= 1 ? "complete" : ""}" style="width:${Math.max(0, Math.min(100, overallPct))}%"></div>
+            ${phases.length > 1 ? `<div class="hero-phase-marker" style="left:${p1RatioPct.toFixed(1)}%"></div>` : ""}
+          </div>
+          <div class="hero-meta-row mono" style="font-size:0.7rem">
+            <span style="color:${metrics.phaseOneProgress >= 1 ? "var(--emerald-bright)" : "var(--text-muted)"}">Etapa 1: ${formatBrlCompact(metrics.phaseOneTargetCents)}</span>
+            <span>${state.profile.hideBalances ? "Saldo restante: R$ •••••" : remainingTotalCents === 0 ? "Meta integral atingida" : `Restante: ${formatBrlWhole(remainingTotalCents)}`}</span>
+          </div>
+        </div>
+
+        <div class="hero-divider"></div>
+
         ${(() => {
           let start = 0;
           const phaseItems = phases.map((ph, idx) => {
@@ -831,32 +864,32 @@ function renderOverview(metrics) {
           const allDone = phaseItems.length > 0 && doneCount === phaseItems.length;
           return `
             <div class="phase-track-header">
-              <span class="phase-track-title">Trilha das fases</span>
-              <span class="mono" style="font-size:0.74rem;font-weight:700;color:${allDone ? "var(--emerald-bright)" : "var(--text-secondary)"}">${doneCount}/${phaseItems.length} concluídas</span>
+              <span class="phase-track-title" style="letter-spacing:0.08em">ETAPAS DO PATRIMÔNIO</span>
+              <span class="mono" style="font-size:0.72rem;font-weight:700;color:${allDone ? "var(--gold-bright)" : "var(--text-secondary)"}">${doneCount}/${phaseItems.length} atingidas</span>
             </div>
-            <div class="phase-track-scroll" aria-label="Trilha individual das fases">
+            <div class="phase-track-scroll" aria-label="Etapas do patrimônio">
               ${phaseItems.map(({ ph, idx, target, invested, remaining, pct, done }) => {
                 const isCurrent = idx === firstIncompleteIdx;
-                const accent = done ? "var(--emerald-bright)" : idx === 0 ? "var(--emerald-bright)" : idx % 2 === 1 ? "var(--gold-bright)" : "var(--cyan)";
+                const accent = done ? "var(--emerald-bright)" : idx % 2 === 1 ? "var(--gold-bright)" : idx === 0 ? "var(--emerald-bright)" : "var(--cyan)";
                 const statusText = done
-                  ? "Concluída!"
+                  ? "Atingida"
                   : state.profile.hideBalances
-                    ? "Falta R$ ••••"
-                    : `Falta ${formatBrlWhole(remaining)}`;
+                    ? "Resta R$ ••••"
+                    : `Resta ${formatBrlWhole(remaining)}`;
                 return `
                   <div class="phase-track-card ${done ? "done" : isCurrent ? "current" : ""}" style="--phase-accent:${accent}">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                       <div style="display:flex;align-items:center;gap:5px">
-                        <span class="badge" style="background:${accent}22;color:${accent};border:1px solid ${accent}44;padding:2px 7px">F${idx + 1}</span>
-                        ${isCurrent ? `<span class="badge" style="background:${accent}30;color:${accent};border:none;padding:2px 6px;font-size:0.65rem">Atual</span>` : ""}
+                        <span class="badge" style="background:${accent}22;color:${accent};border:1px solid ${accent}44;padding:2px 6px">E${idx + 1}</span>
+                        ${isCurrent ? `<span class="badge" style="background:${accent}26;color:${accent};border:none;padding:2px 6px;font-size:0.63rem">Atual</span>` : ""}
                       </div>
-                      <span class="mono" style="font-size:0.74rem;font-weight:${isCurrent ? "700" : "600"};color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-secondary)"}">${done ? "✓ 100%" : `${pct}%`}</span>
+                      <span class="mono" style="font-size:0.72rem;font-weight:${isCurrent ? "700" : "600"};color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-secondary)"}">${done ? "100%" : `${pct}%`}</span>
                     </div>
                     <div style="font-weight:700;font-size:0.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(ph.title)}</div>
                     <div class="mono" style="font-size:0.9rem;font-weight:700">${money(invested)}</div>
                     <div style="font-size:0.72rem;color:${done ? "var(--emerald-bright)" : isCurrent ? accent : "var(--text-muted)"}">${statusText}</div>
                     <div style="font-size:0.69rem;color:var(--text-muted)">Meta: ${formatBrlCompact(target)}</div>
-                    <div class="progress-track"><div class="progress-fill" style="width:${pct}%;background:${accent}"></div></div>
+                    <div class="progress-track" style="height:4px;border-radius:2px"><div class="progress-fill" style="width:${pct}%;background:${accent};border-radius:2px"></div></div>
                   </div>
                 `;
               }).join("")}
@@ -881,7 +914,7 @@ function renderOverview(metrics) {
           <span>Previsão ${metrics.profile.targetYear}</span>
         </div>
         <div class="stat-card-value">
-          ${metrics.estimatedMonthsRemaining === 0 ? "Concluída!" : metrics.estimatedMonthsRemaining === 1 ? "1 mês" : metrics.estimatedMonthsRemaining !== null ? `${metrics.estimatedMonthsRemaining} meses` : "Defina ritmo"}
+          ${metrics.estimatedMonthsRemaining === 0 ? "Meta atingida" : metrics.estimatedMonthsRemaining === 1 ? "1 mês" : metrics.estimatedMonthsRemaining !== null ? `${metrics.estimatedMonthsRemaining} meses` : "Sem projeção"}
         </div>
         <div class="stat-card-sub">${metrics.activeMonths} ${metrics.activeMonths === 1 ? "mês ativo" : "meses ativos"}</div>
       </div>
@@ -890,7 +923,7 @@ function renderOverview(metrics) {
     <section class="card">
       <div class="card-title-row">
         <span style="color:var(--gold-bright);display:inline-flex">${ICONS.award}</span>
-        <h2 class="card-title">Marcos Visuais da Jornada</h2>
+        <h2 class="card-title">Marcos Patrimoniais</h2>
       </div>
       <div class="milestones-strip">
         ${visualMilestones.map((m) => {
@@ -899,7 +932,7 @@ function renderOverview(metrics) {
           const cls = unlocked ? (isGold ? "gold" : "emerald") : "";
           return `
             <div class="milestone-node">
-              <div class="milestone-circle ${cls}" title="${escapeHtml(m.label)} ${unlocked ? "conquistado" : "pendente"}">
+              <div class="milestone-circle ${cls}" title="${escapeHtml(m.label)} ${unlocked ? "atingido" : "pendente"}">
                 ${unlocked ? ICONS.checkCircle : ICONS.flag}
               </div>
               <span class="milestone-label ${unlocked ? "unlocked" : ""}">${escapeHtml(m.label)}</span>
@@ -939,8 +972,8 @@ function renderOverview(metrics) {
     <button class="cta-card-cyan" id="overviewMentorCta" type="button">
       <span class="cta-icon-circle">${ICONS.sparkles}</span>
       <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
-        <strong style="font-size:0.95rem;color:var(--text)">Receber dica personalizada para sua meta</strong>
-        <span style="font-size:0.8rem;color:var(--text-secondary)">Analise seu ritmo rumo aos R$ 5 mil e ${metrics.profile.targetYear} com IA</span>
+        <strong style="font-size:0.95rem;color:var(--text)">Análise & Projeção Patrimonial</strong>
+        <span style="font-size:0.8rem;color:var(--text-secondary)">Simule cenários de rentabilidade e prazo rumo a ${metrics.profile.targetYear}</span>
       </span>
     </button>
 
@@ -956,8 +989,8 @@ function renderOverview(metrics) {
         ? `
           <section class="card" style="align-items:center;text-align:center;padding:24px 18px">
             <span style="color:var(--emerald-bright);display:inline-flex">${ICONS.trendingUp}</span>
-            <h3 class="card-title" style="font-size:1rem">Comece sua jornada hoje</h3>
-            <p class="card-sub">Use os botões de Investimento Rápido ou o botão + para registrar seu primeiro investimento — funciona mesmo offline!</p>
+            <h3 class="card-title" style="font-size:1rem">Inicie sua carteira</h3>
+            <p class="card-sub">Utilize os valores rápidos ou o botão + para registrar seu primeiro investimento.</p>
             <button class="btn btn-sm btn-outline-emerald" id="loadDemoBtn">Carregar exemplo</button>
           </section>
         `
@@ -1521,7 +1554,7 @@ function renderSettings() {
       <div style="display:flex;align-items:center;gap:12px">
         <div class="avatar-circle">${initials ? escapeHtml(initials) : ICONS.user}</div>
         <div style="min-width:0">
-          <h2 class="card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.investorName.trim() ? `Olá, ${escapeHtml(p.investorName.trim())}` : "Perfil do Investidor"}</h2>
+          <h2 class="card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${p.investorName.trim() ? escapeHtml(p.investorName.trim()) : "Perfil do Investidor"}</h2>
           <p class="card-sub">${currentUser ? escapeHtml(currentUser.email || "Conta Google conectada") : "Salvo neste navegador"}</p>
         </div>
       </div>
@@ -1535,7 +1568,7 @@ function renderSettings() {
         <span style="font-size:0.74rem;color:var(--text-muted)">Preenchido automaticamente ao gerar Pix ou Checkout Online.</span>
       </div>
       <div class="field">
-        <label>Perfil de investidor (usado pelo Mentor IA)</label>
+        <label>Perfil de investidor (utilizado na Análise & Projeção)</label>
         <div class="chip-row">
           ${INVESTOR_PROFILES.map((ip) =>
             `<button class="chip ${p.investorProfile === ip.id ? "selected" : ""}" data-setting-profile="${ip.id}">${ip.name}</button>`
@@ -1627,7 +1660,21 @@ function renderSettings() {
       </div>
     </section>
 
-    <div class="app-version-footer">Meta 10K • Versão Web</div>
+    <section class="card">
+      <div>
+        <h2 class="card-title">Governança e Informações Legais</h2>
+        <p class="card-sub">Transparência, privacidade e aviso regulatório</p>
+      </div>
+      <div class="legal-disclaimer-box">
+        Aviso Legal: as projeções, simulações e análises apresentadas nesta plataforma têm caráter exclusivamente informativo e educacional, não constituindo recomendação de investimento, consultoria financeira ou oferta de valores mobiliários.
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+        <button type="button" class="btn btn-outline" id="openPrivacyPolicyBtn">Privacidade</button>
+        <button type="button" class="btn btn-outline" id="openTermsBtn">Termos</button>
+      </div>
+    </section>
+
+    <div class="app-version-footer">Meta 10K · Versão Web · Private Wealth</div>
   `;
 }
 
@@ -2299,6 +2346,32 @@ function bindSettingsEvents() {
       }
     };
   }
+
+  const openLegalModal = (type) => {
+    if (!txDetailModal || !txDetailModalBody) return;
+    const titleEl = document.getElementById("txDetailModalTitle");
+    if (titleEl) {
+      titleEl.textContent = type === "privacy" ? "Política de Privacidade" : "Termos de Uso";
+    }
+    const content = type === "privacy"
+      ? "Seus registros patrimoniais permanecem vinculados exclusivamente à sua conta Google ou localmente neste navegador. Não comercializamos nem compartilhamos dados pessoais com terceiros. Pagamentos via Pix, Cartão ou Boleto são processados diretamente pelo Mercado Pago sob criptografia. Você pode ocultar valores, exportar ou excluir seus dados a qualquer momento."
+      : "O Meta 10K é uma ferramenta pessoal de organização e acompanhamento patrimonial. Cálculos de juros compostos, datas estimadas e diagnósticos automáticos dependem dos parâmetros informados pelo usuário e não garantem rentabilidade futura. Decisões financeiras são de responsabilidade exclusiva do investidor.";
+    txDetailModalBody.innerHTML = `
+      <div class="receipt-accent-bar"></div>
+      <p style="margin:4px 0 0;font-size:0.86rem;line-height:1.55;color:var(--text-secondary)">${content}</p>
+      <div style="display:flex;justify-content:flex-end;margin-top:6px">
+        <button type="button" class="btn btn-primary" id="legalModalCloseBtn">Entendido</button>
+      </div>
+    `;
+    txDetailModal.classList.remove("hidden");
+    const closeLegalBtn = document.getElementById("legalModalCloseBtn");
+    if (closeLegalBtn) closeLegalBtn.onclick = closeTxDetailModal;
+  };
+
+  const privacyBtn = document.getElementById("openPrivacyPolicyBtn");
+  if (privacyBtn) privacyBtn.onclick = () => openLegalModal("privacy");
+  const termsBtn = document.getElementById("openTermsBtn");
+  if (termsBtn) termsBtn.onclick = () => openLegalModal("terms");
 }
 
 const TX_SORT_MODES = [
@@ -2412,17 +2485,18 @@ function renderTxRowHtml(tx) {
   const c = tx.c;
   const cat = getCategory(c.category);
   const phaseBadge = c.phase === "META_2027"
-    ? `<span class="badge badge-gold" style="padding:2px 6px;font-size:0.65rem">F2+</span>`
-    : `<span class="badge badge-emerald" style="padding:2px 6px;font-size:0.65rem">F1</span>`;
+    ? `<span class="badge badge-gold" style="padding:2px 6px;font-size:0.65rem">E2+</span>`
+    : `<span class="badge badge-emerald" style="padding:2px 6px;font-size:0.65rem">E1</span>`;
+  const originText = tx.isMp ? `Liquidado · ${tx.originBadge}` : tx.originBadge;
   return `
     <div class="tx-row-card" data-open-tx="${escapeHtml(c.id)}">
-      <div class="tx-origin-circle" style="background:color-mix(in srgb, ${tx.originColor} 16%, transparent);color:${tx.originColor}">
+      <div class="tx-origin-circle" style="background:color-mix(in srgb, ${tx.originColor} 14%, transparent);color:${tx.originColor}">
         ${tx.originIcon}
       </div>
       <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
           <strong class="mono" style="color:var(--emerald-bright);font-size:0.95rem">${state.profile.hideBalances ? "R$ •••••" : `+ ${formatBrl(c.amountCents)}`}</strong>
-          <span class="badge" style="background:color-mix(in srgb, ${tx.originColor} 16%, transparent);color:${tx.originColor};padding:2px 6px;font-size:0.65rem">${escapeHtml(tx.originBadge)}</span>
+          <span class="badge" style="background:color-mix(in srgb, ${tx.originColor} 14%, transparent);color:${tx.originColor};border:1px solid color-mix(in srgb, ${tx.originColor} 35%, transparent);padding:2px 6px;font-size:0.65rem">${escapeHtml(originText)}</span>
           ${phaseBadge}
         </div>
         <div style="font-size:0.78rem;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(cat.name)} • ${escapeHtml(tx.dateTimeText)}</div>
@@ -2556,24 +2630,38 @@ function closeTxDetailModal() {
 
 function openTxDetailModal(tx) {
   if (!txDetailModal || !txDetailModalBody) return;
+  const titleEl = document.getElementById("txDetailModalTitle");
+  if (titleEl) titleEl.textContent = "Comprovante da Operação";
   const c = tx.c;
   const cat = getCategory(c.category);
+  const seed = String(c.id || `${c.investedDateMillis}_${c.amountCents}`).replace(/[^A-Za-z0-9]/g, "").toUpperCase().slice(0, 8).padEnd(8, "0");
+  const protocolCode = `M10K-${seed}`;
+  const statusLabel = tx.isMp ? "LIQUIDADO · MERCADO PAGO" : "REGISTRADO MANUALMENTE";
   txDetailModalBody.innerHTML = `
-    <div class="mono" style="font-size:1.5rem;font-weight:700;color:var(--emerald-bright)">${money(c.amountCents)}</div>
-    <div style="border-top:1px solid var(--outline-subtle);padding-top:10px;display:flex;flex-direction:column;gap:10px">
+    <div class="receipt-accent-bar"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span class="mono" style="font-size:0.68rem;font-weight:700;color:${tx.isMp ? "var(--emerald-bright)" : "var(--gold-bright)"}">${statusLabel}</span>
+      <span class="badge ${tx.isMp ? "badge-emerald" : ""}" style="${tx.isMp ? "" : "background:var(--surface-variant);color:var(--text-secondary);border:1px solid var(--outline)"}">${tx.isMp ? "LIQUIDADO" : "REGISTRADO"}</span>
+    </div>
+    <div class="mono" style="font-size:1.65rem;font-weight:700;color:var(--text)">${money(c.amountCents)}</div>
+    <div style="border-top:1px solid var(--outline);padding-top:12px;display:flex;flex-direction:column;gap:10px">
+      <div class="tx-detail-row"><span class="tx-detail-label">Protocolo</span><span class="tx-detail-val mono">${escapeHtml(protocolCode)}</span></div>
       <div class="tx-detail-row"><span class="tx-detail-label">Data e hora</span><span class="tx-detail-val">${escapeHtml(tx.dateTimeText)}</span></div>
-      <div class="tx-detail-row"><span class="tx-detail-label">Origem / Método</span><span class="tx-detail-val">${escapeHtml(tx.originLabel)}</span></div>
-      <div class="tx-detail-row"><span class="tx-detail-label">Categoria</span><span class="tx-detail-val">${escapeHtml(cat.name)}</span></div>
-      <div class="tx-detail-row"><span class="tx-detail-label">Etapa</span><span class="tx-detail-val">${c.phase === "META_2027" ? "Fase 2+ (F2+)" : "Fase 1 (F1)"}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Origem / Liquidação</span><span class="tx-detail-val">${escapeHtml(tx.originLabel)}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Classe do ativo</span><span class="tx-detail-val">${escapeHtml(cat.name)}</span></div>
+      <div class="tx-detail-row"><span class="tx-detail-label">Etapa patrimonial</span><span class="tx-detail-val">${c.phase === "META_2027" ? "Etapa 2+ (E2+)" : "Etapa 1 (E1)"}</span></div>
       ${tx.paymentId ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-          <div class="tx-detail-row"><span class="tx-detail-label">ID Mercado Pago</span><span class="tx-detail-val mono">#${escapeHtml(tx.paymentId)}</span></div>
+          <div style="display:flex;flex-direction:column;gap:2px"><span class="tx-detail-label">ID Mercado Pago</span><span class="mono" style="font-size:0.86rem;color:var(--text)">#${escapeHtml(tx.paymentId)}</span></div>
           <button type="button" class="btn btn-sm btn-outline-emerald" id="txCopyPidBtn">${ICONS.copy}<span>Copiar</span></button>
         </div>
       ` : ""}
-      ${c.note ? `<div class="tx-detail-row"><span class="tx-detail-label">Observação</span><span class="tx-detail-val">${escapeHtml(c.note)}</span></div>` : ""}
+      ${c.note ? `<div class="tx-detail-row"><span class="tx-detail-label">Descrição</span><span class="tx-detail-val">${escapeHtml(c.note)}</span></div>` : ""}
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap">
+    <div style="border-top:1px solid var(--outline-subtle);padding-top:8px;font-size:0.72rem;color:var(--text-muted);line-height:1.4">
+      Registro informativo para controle patrimonial pessoal. Não substitui extrato oficial de instituição financeira.
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px;flex-wrap:wrap">
       <button type="button" class="btn btn-danger" id="txDetailDeleteBtn">Excluir</button>
       <button type="button" class="btn btn-outline" id="txDetailCloseBtn">Fechar</button>
       <button type="button" class="btn btn-primary" id="txDetailEditBtn">Editar</button>
